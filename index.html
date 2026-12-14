@@ -206,8 +206,8 @@ h1 .ch{display:inline-block;opacity:0;animation:drop .9s cubic-bezier(.3,1.6,.5,
   <section class="route-panel" role="dialog" aria-modal="true" aria-label="Карти навчального маршруту">
     <div class="route-toolbar">
       <div class="route-caption">Оберіть навчальний маршрут</div>
-      <button class="route-switch" type="button" data-map="6" aria-pressed="true">6 клас</button>
-      <button class="route-switch" type="button" data-map="7" aria-pressed="false">7 клас</button>
+      <button class="route-switch" type="button" data-map="6" aria-pressed="false">6 клас</button>
+      <button class="route-switch" type="button" data-map="7" aria-pressed="true">7 клас</button>
       <button class="route-close" id="closeRoute" type="button" aria-label="Закрити карти">×</button>
     </div>
     <iframe class="route-frame" id="routeFrame" title="Карта навчального маршруту"></iframe>
@@ -249,7 +249,7 @@ const tk=document.getElementById('ticks');for(let i=0;i<32;i++){const a=i*Math.P
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden','false');
     document.body.style.overflow='hidden';
-    selectMap('6');
+    selectMap('7');
     closeBtn.focus();
   }
   function closeRoutes(){
