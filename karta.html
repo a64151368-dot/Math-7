@@ -64,6 +64,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1f
 .topic .info:hover{color:var(--c)}
 .topic .pick:hover{background:rgba(255,255,255,.6);border-radius:calc(var(--u)*.9)}
 /* відмічена тема */
+.topic.has{background:color-mix(in srgb,var(--c) 16%,#FFF6E6);border-color:color-mix(in srgb,var(--c) 35%,transparent)}
+.topic.has .info{color:var(--c)}
 .topic.on{background:var(--tint);border-color:var(--c)}
 .topic.on .num{background:var(--c);color:#fff}
 .topic.on .num::after{content:"✓";position:absolute;right:-.7em;top:-.7em;width:1.25em;height:1.25em;border-radius:50%;background:#FFD23F;color:var(--ink);border:2px solid var(--ink);display:grid;place-items:center;font-size:.85em;line-height:1}
@@ -196,7 +198,7 @@ const COLOF=[0,1,1,2,2,3,3];
    Щоб додати: впишіть адресу в лапки навпроти номера теми, напр. 5:"https://...".
    Біля теми з'явиться кнопка ▶; теми без посилання залишаються без кнопки. */
 const LINKS={
-  1:"", 2:"", 3:"zymova-ekspedytsiia/index.html", 4:"", 5:"", 6:"", 7:"", 8:"", 9:"", 10:"", 11:"", 12:"",
+  1:"", 2:"", 3:"zymova-ekspedytsiia.html", 4:"", 5:"", 6:"", 7:"", 8:"", 9:"", 10:"", 11:"", 12:"",
   13:"", 14:"", 15:"", 16:"", 17:"", 18:"", 19:"", 20:"", 21:"", 22:"", 23:"", 24:""
 };
 /* відмітки ✓ живуть до оновлення сторінки: F5 — і карта знову чиста */
@@ -211,7 +213,7 @@ SECS.forEach((s,si)=>{
       <div class="tag">${s.place} <i class="${s.k}">${s.k==="alg"?"Алгебра":"Геометрія"}</i></div>
       <h2><b>${s.r}</b>${s.n}</h2></div>
       <div class="pic"><svg viewBox="0 0 176 122" aria-hidden="true">${seaPic(si)}</svg></div></div>
-    <ol>${idx.map(i=>`<li class="topic" data-i="${i}">
+    <ol>${idx.map(i=>`<li class="topic${LINKS[i+1]?' has':''}" data-i="${i}">
       <button class="pick" type="button" data-i="${i}" aria-pressed="false" title="Натисни, щоб позначити тему"><span class="num">${i+1}</span><span>${SHORT[i]}</span>${i===N-1?'<span class="fin">★</span>':""}</button>
       ${LINKS[i+1]?`<a class="info" href="${LINKS[i+1]}" target="_blank" rel="noopener" aria-label="Матеріали до теми ${i+1}" title="Відкрити презентацію чи гру">▶</a>`:""}</li>`).join("")}</ol>`;
   cols[COLOF[si]].appendChild(el);
