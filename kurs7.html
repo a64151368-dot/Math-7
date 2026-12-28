@@ -50,14 +50,13 @@ button{font:inherit;color:inherit}
 .sec .tag{display:flex;gap:8px;align-items:center;font-family:var(--hand);font-size:23px;font-weight:700;color:var(--muted);line-height:1}
 .sec .tag i{font-style:normal;font-family:var(--round);font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:2px solid currentColor}
 .sec .tag i.alg{color:#7550E3}.sec .tag i.geo{color:#0C9483}
-.sec h2{font-family:var(--pen);font-weight:400;font-size:48px;text-wrap:balance;line-height:1.05;color:var(--c);cursor:pointer}
+.sec h2{font-family:var(--pen);font-weight:400;font-size:48px;text-wrap:balance;line-height:1.05;color:var(--c)}
 .sec h2 b{font-family:var(--round);font-weight:900;font-size:30px;margin-right:10px;vertical-align:6px}
 .sec .rule{height:4px;border-radius:4px;background:var(--c);opacity:.85;margin-top:2px;transform:rotate(-.4deg)}
 .sec .desc{font-size:17px;line-height:1.4;font-weight:700;color:var(--ink);padding:8px 12px;border-radius:12px;background:var(--tint);border-left:5px solid var(--c)}
 .sec .desc b{font-family:var(--hand);font-size:21px;color:var(--c);margin-right:4px}
 .sec ol{list-style:none;margin:2px 0 0;padding:0;display:grid}
-.sec li button{width:100%;display:flex;align-items:center;gap:12px;border:0;background:none;padding:5px 4px;border-bottom:2px solid var(--line);cursor:pointer;text-align:left;font-family:var(--hand);font-size:27px;font-weight:700;line-height:1.1;color:var(--ink)}
-.sec li button:hover{background:rgba(255,255,255,.55)}
+.sec li .tm{width:100%;display:flex;align-items:center;gap:12px;border:0;background:none;padding:5px 4px;border-bottom:2px solid var(--line);text-align:left;font-family:var(--hand);font-size:27px;font-weight:700;line-height:1.1;color:var(--ink)}
 .sec li i{flex:none;font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-family:var(--round);font-size:13px;font-weight:900}
 .sec li .star{margin-left:auto;color:#E8A700;font-size:24px}
 .pic{flex:none;position:relative;width:176px;height:122px;border-radius:50%;border:3px dashed var(--c);background:linear-gradient(180deg,#FFFCF5 0%,#FFF6E2 66%,#BFE6E1 66%,#8FD0CB 100%);display:grid;place-items:center;overflow:hidden;box-shadow:0 10px 18px -14px rgba(80,30,10,.6)}
@@ -179,22 +178,9 @@ a.badge.start .go{font-size:.55em;letter-spacing:.04em;opacity:.95;margin-left:2
   <button id="zout" type="button" aria-label="Віддалити">−</button>
   <button id="zfit" type="button" aria-label="Показати всю карту">↺</button>
 </div>
-<div class="hint">коліщатко чи +/− — масштаб · тягни — посунути · натисни тему — картка</div>
+<div class="hint">коліщатко чи +/− — масштаб · тягни — посунути</div>
 
-<dialog id="dlg" aria-labelledby="dTitle">
-  <div class="dl">
-    <div class="d-head">
-      <div class="d-sym" id="dNum">1</div>
-      <div class="d-title"><span class="d-sec" id="dSec"></span><h2 id="dTitle"></h2><span class="d-step" id="dStep"></span></div>
-      <button class="x" id="dClose" type="button" aria-label="Закрити">×</button>
-    </div>
-    <div id="dBody" style="display:grid;gap:14px"></div>
-    <div class="d-foot">
-      <button class="btn" id="dPrev" type="button">← Попередня</button>
-      <button class="btn" id="dNext" type="button">Наступна →</button>
-    </div>
-  </div>
-</dialog>
+
 
 <script>
 const ST=[
@@ -279,10 +265,10 @@ SECS.forEach((s,si)=>{
   el.style.cssText=`left:${s.x}px;top:${s.y}px;--c:${s.c};--tint:${s.t}`;
   el.innerHTML=`<div class="top"><div class="tt">
       <div class="tag">${s.place} <i class="${s.k}">${s.k==="alg"?"Алгебра":"Геометрія"}</i></div>
-      <h2 tabindex="0" role="button" data-sec="${si}">${s.n}</h2>
+      <h2>${s.n}</h2>
       <div class="rule"></div></div>
       <div class="pic"><svg viewBox="0 0 176 122" aria-hidden="true">${seaPic(si)}</svg></div></div>
-    <ol>${idx.map(i=>`<li><button type="button" data-i="${i}">${SHORT[i]}${i===N-1?'<span class="star">★</span>':""}</button></li>`).join("")}</ol>`;
+    <ol>${idx.map(i=>`<li><span class="tm">${SHORT[i]}${i===N-1?'<span class="star">★</span>':""}</span></li>`).join("")}</ol>`;
   host.appendChild(el);
 });
 /* Напис «Старт» — перехід на піратську сторінку */
@@ -364,32 +350,7 @@ function bigArrow(d,head,col,dx,dy){const g=mk("g",{class:"arrow-move"},links);g
 bigArrow("M470 -20 C 400 -15, 350 10, 330 50","M306 40 L330 82 L352 44 Z","#E0503B",-6,8);
 bigArrow("M245 960 C 290 880, 190 790, 235 700","M208 716 L238 672 L262 722 Z","#F2A62A",0,-8);
 
-/* картки тем */
 const $=id=>document.getElementById(id);
-const dlg=$("dlg");let cur=0,mode="topic";
-function fillTopic(i){mode="topic";cur=i;const s=ST[i],sec=SECS[s[0]];
-  dlg.style.setProperty("--accent",sec.c);
-  $("dNum").textContent=i+1;$("dSec").textContent=`${sec.r}. ${sec.n}`;$("dTitle").textContent=s[1];
-  const inSec=ST.map((r,k)=>[r,k]).filter(([r])=>r[0]===s[0]).map(([,k])=>k);
-  $("dStep").textContent=`Зупинка ${i+1} з ${N} · у розділі ${inSec.indexOf(i)+1} з ${inSec.length}`;
-  $("dBody").innerHTML=`<div class="more"><h3>Головне на зупинці</h3><ul>${s[3].map(t=>`<li>${t}</li>`).join("")}</ul></div><div class="formula"><b>Запам'ятай</b>${s[4]}</div>`;
-  $("dPrev").disabled=i===0;$("dNext").disabled=i===N-1;
-  $("dPrev").textContent="← Попередня";$("dNext").textContent="Наступна →";
-}
-function fillSec(si){mode="sec";cur=si;const s=SECS[si];dlg.style.setProperty("--accent",s.c);
-  const idx=ST.map((r,i)=>[r,i]).filter(([r])=>r[0]===si).map(([,i])=>i);
-  $("dNum").textContent=s.r;$("dSec").textContent=`${s.place} · ${s.k==="alg"?"Алгебра":"Геометрія"}`;$("dTitle").textContent=s.n;
-  $("dStep").textContent=`Розділ ${si+1} з 7 · ${idx.length} ${idx.length>4?"тем":"теми"}`;
-  $("dBody").innerHTML=`<div class="more"><h3>Про що цей розділ</h3><p style="font-size:16px;line-height:1.5">${s.d}</p></div><ul class="d-list">${idx.map(i=>`<li><button type="button" data-i="${i}"><i>${i+1}</i>${ST[i][1]}</button></li>`).join("")}</ul>`;
-  $("dPrev").disabled=si===0;$("dNext").disabled=si===6;
-  $("dPrev").textContent="← Попередній розділ";$("dNext").textContent="Наступний розділ →";
-}
-const show=()=>{if(!dlg.open)dlg.showModal()};
-$("dPrev").onclick=()=>mode==="topic"?cur>0&&fillTopic(cur-1):cur>0&&fillSec(cur-1);
-$("dNext").onclick=()=>mode==="topic"?cur<N-1&&fillTopic(cur+1):cur<6&&fillSec(cur+1);
-$("dClose").onclick=()=>dlg.close();
-dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();const b=e.target.closest(".d-list button");if(b)fillTopic(+b.dataset.i)});
-document.addEventListener("keydown",e=>{if(!dlg.open)return;if(e.key==="ArrowRight")$("dNext").click();if(e.key==="ArrowLeft")$("dPrev").click()});
 
 /* масштаб і переміщення */
 const vp=$("vp"),board=$("board");let sc=1,tx=0,ty=0;
@@ -406,10 +367,6 @@ vp.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;const p=p
   if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(d/pinch.d,(a.x+b.x)/2,(a.y+b.y)/2);pinch.d=d;moved=99}});
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)vp.classList.remove("drag")};
 vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);
-vp.addEventListener("click",e=>{if(moved>6)return;
-  const b=e.target.closest("li button[data-i]");if(b){fillTopic(+b.dataset.i);show();return}
-  const h=e.target.closest("h2[data-sec]");if(h){fillSec(+h.dataset.sec);show()}},true);
-vp.addEventListener("keydown",e=>{const h=e.target.closest&&e.target.closest("h2[data-sec]");if(h&&(e.key==="Enter"||e.key===" ")){e.preventDefault();fillSec(+h.dataset.sec);show()}});
 $("zin").onclick=()=>zoomAt(1.25,vp.clientWidth/2,vp.clientHeight/2);
 $("zout").onclick=()=>zoomAt(1/1.25,vp.clientWidth/2,vp.clientHeight/2);
 $("zfit").onclick=fit;
