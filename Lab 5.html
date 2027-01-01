@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лабораторна робота № 5. Визначення густини речовини (твердих тіл, рідин)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@400;600;700;800;900&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#1B1440; --mute:#5d5878; --gold:#FFC93C; --gold-deep:#E89A10; --violet:#7B3FE4;
+  --desk:#e9d3ad; --desk2:#d9bd8e; --paper:#fffdf6; --line:#d8cdb4; --grid:#d9e3ef;
+  --teal:#0f7f78; --rust:#b5523b;
+  --f-display:"Russo One","Arial Black",Impact,sans-serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sheetW:460px; --handle:54px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 var(--f-body);color:var(--ink);background:#2F6FD6;overflow:hidden;
+  -webkit-tap-highlight-color:transparent}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));
+  padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));
+  background:var(--ink);color:#fff}
+.top a.back{flex:none;color:var(--ink);background:var(--gold);border:2px solid #000;border-radius:10px;
+  padding:5px 10px;font:800 14px/1 var(--f-body);text-decoration:none;box-shadow:0 3px 0 var(--gold-deep)}
+.top h1{margin:0;font:400 clamp(14px,2vw,20px)/1.15 var(--f-display);letter-spacing:.02em;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top h1 small{font:800 12px var(--f-body);opacity:.7;display:block;letter-spacing:.06em;text-transform:uppercase}
+.top button{flex:none}
+button{font:800 14px/1 var(--f-body);border:2px solid var(--ink);border-radius:10px;padding:9px 12px;
+  background:#fff;color:var(--ink);cursor:pointer}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--gold);box-shadow:0 3px 0 var(--gold-deep)}
+.main{position:relative;flex:1;min-height:0}
+.scene-wrap{position:absolute;inset:0;right:var(--sheetW);background:
+  radial-gradient(ellipse at 50% 0%,#f8ecd6 0,#ecd9b6 60%,#dcc195 100%);transition:right .35s ease}
+.app.closed .scene-wrap{right:0}
+#scene{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#scene .it{cursor:grab}
+#scene .src{cursor:copy}
+#scene.dragging,#scene.dragging .it{cursor:grabbing}
+
+/* ---------- worksheet that slides up ---------- */
+.sheet{position:absolute;top:0;right:0;bottom:0;width:var(--sheetW);display:flex;flex-direction:column;
+  background:var(--paper);border-left:3px solid var(--ink);box-shadow:-10px 0 30px rgba(0,0,0,.18);
+  transition:transform .35s ease;z-index:5}
+.app.closed .sheet{transform:translateY(calc(100% - var(--handle)))}
+.handle{flex:none;height:var(--handle);display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:var(--violet);color:#fff;border:0;border-radius:0;width:100%;cursor:pointer;
+  font:400 17px/1 var(--f-display);letter-spacing:.03em;text-align:left}
+.handle .arr{margin-left:auto;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);
+  display:grid;place-items:center;transition:transform .3s}
+.app.closed .handle .arr{transform:rotate(180deg)}
+.handle .grip{display:none}
+.app.closed .sheet{border-radius:16px 0 0 0}
+.tabs{flex:none;display:flex;gap:4px;padding:8px 8px 0;background:#efe5cf;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:2px solid var(--ink);border-bottom:0;border-radius:10px 10px 0 0;padding:8px 11px;
+  background:#e3d5b5;font:800 13px/1 var(--f-body)}
+.tab[aria-selected="true"]{background:var(--paper)}
+.body{flex:1;overflow:auto;padding:14px 16px 40px;border-top:2px solid var(--ink);-webkit-overflow-scrolling:touch}
+.pane{display:none}.pane.on{display:block}
+.pane h2{font:400 19px/1.2 var(--f-display);margin:4px 0 10px}
+.pane h3{font:900 15px/1.3 var(--f-body);margin:16px 0 6px}
+.pane p,.pane li{font-size:15px}
+.pane ol{padding-left:20px;margin:6px 0}
+.pane li{margin:4px 0}
+.note{font-size:13px!important;color:var(--mute);border-left:4px solid var(--gold);padding:2px 10px;margin:6px 0}
+.who{display:grid;grid-template-columns:80px 1fr;gap:6px 8px;align-items:center;margin-bottom:12px;
+  background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.who label{font-weight:800;font-size:13px}
+input.f,textarea.f{width:100%;font:16px/1.4 var(--f-body);color:var(--ink);background:#fff;
+  border:1.5px solid #b9ac8e;border-radius:8px;padding:8px 9px}
+input.f:focus,textarea.f:focus{outline:3px solid var(--violet);outline-offset:0;border-color:var(--violet)}
+textarea.f{min-height:96px;resize:vertical}
+textarea.grid{background-color:#fff;background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;line-height:22px;
+  padding:0 8px;min-height:176px;background-attachment:local}
+.tw{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1.5px solid #9c9074;padding:4px;vertical-align:middle}
+th{background:#f3e6c4;font-weight:800;font-size:12.5px;line-height:1.2}
+td.n{text-align:center;font-weight:800;width:34px}
+td input.f{padding:7px 6px;font-size:15px;border-color:transparent;background:#fffef8;border-radius:6px}
+td input.f:focus{border-color:var(--violet)}
+tr.ex td{color:var(--mute);font-style:italic;font-size:13px}
+.q{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px}
+.q p{margin:0 0 8px}
+.check{list-style:none;padding:0}
+.check li{display:flex;gap:8px;align-items:center}
+.check .d{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);flex:none;display:grid;place-items:center;font-size:12px}
+.check .d.y{background:var(--gold)}
+.code{font:400 18px var(--f-display);letter-spacing:.1em;background:var(--ink);color:var(--gold);padding:3px 10px;border-radius:8px}
+.miniq{width:100%;height:auto;display:block;background:#f7efdd;border-radius:10px;margin:6px 0 10px}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;
+  padding:8px 14px;border-radius:10px;font-weight:800;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+
+/* ---------- phone / narrow: bottom sheet ---------- */
+@media (max-width:900px){
+  :root{--sheetW:0px;--handle:58px}
+  .scene-wrap{right:0;bottom:var(--handle)}
+  .sheet{left:0;width:auto;top:auto;height:min(78%,calc(100% - 70px));border-left:0;border-top:3px solid var(--ink);
+    border-radius:18px 18px 0 0;overflow:hidden;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding-bottom:env(safe-area-inset-bottom)}
+  .app.closed .sheet{transform:translateY(calc(100% - var(--handle) - env(safe-area-inset-bottom)));border-radius:18px 18px 0 0}
+  .handle{position:relative;padding-top:6px}
+  .handle .grip{display:block;position:absolute;left:50%;top:6px;transform:translateX(-50%);width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.55)}
+  .top h1 small{display:none}
+  .top .rs-label{display:none}
+  .who{grid-template-columns:1fr}
+  .body{padding:12px 12px 40px}
+  table.mt thead{display:none}
+  table.mt,table.mt tbody,table.mt tr,table.mt td{display:block;width:100%;border:0}
+  table.mt tr{border:1.5px solid #9c9074;border-radius:10px;margin:0 0 10px;padding:6px 8px;background:#fff}
+  table.mt td{padding:3px 0}
+  table.mt td.n{width:auto;text-align:left}
+  table.mt{table-layout:auto}
+  table.mt td.n{font-size:16px}
+  table.mt td.n::before{content:attr(data-p)}
+  table.mt td[data-h]::before{content:attr(data-h);display:block;font-size:12px;font-weight:800;color:var(--mute);font-style:normal}
+  table.mt td input.f{border-color:#c9bda2}
+}
+@media (max-width:900px) and (orientation:landscape) and (max-height:500px){
+  .sheet{height:calc(100% - 10px)}
+  .top{padding-top:4px;padding-bottom:4px}
+}
+
+/* ---------- two experiments on the desk ---------- */
+.scene-wrap{display:flex;flex-direction:column}
+.scenes{flex:none;display:flex;justify-content:center;gap:8px;padding:10px 12px 0}
+.scenes button{min-height:42px;padding:8px 14px;background:#fff8e6}
+.scenes button[aria-pressed="true"]{background:var(--gold);box-shadow:0 3px 0 var(--gold-deep)}
+#scene{flex:1;min-height:0;height:auto}
+#scene *{pointer-events:none}
+#scene .it,#scene .it *,#scene [role=button],#scene [role=button] *{pointer-events:auto}
+.toast{white-space:nowrap}
+table.mt{table-layout:fixed}
+table.mt th{font-size:11.5px;padding:4px 2px;font-weight:700}
+table.mt th i,table.mt td i{font-family:Georgia,serif}
+.fr{display:inline-block;vertical-align:middle;text-align:center;line-height:1.15}
+.fr>span{display:block;padding:0 2px}.fr>span:first-child{border-bottom:1.2px solid}
+td.n{width:auto}
+@media (min-width:901px){table.mt td{padding:2px}table.mt td input.f{padding:8px 3px;text-align:center;font-size:14px}table.mt td:last-child input.f{font-size:12px;padding:8px 1px;letter-spacing:-.02em}}
+#dtab{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#dtab h3{margin:4px 0 6px;font:900 15px var(--f-body)}
+#dtab td{padding:3px 6px;font-size:13.5px}
+#dmodal .box{max-width:560px;max-height:calc(100dvh - 32px);overflow:auto}
+#tmodal .box{max-width:620px;max-height:calc(100dvh - 32px);overflow:auto}
+@media (max-width:900px){.top h1{white-space:normal;font-size:14px}}
+@media (max-width:480px){#dtab{grid-template-columns:1fr}.scenes button{flex:1;padding:8px 6px}}
+.inl{padding:5px 10px;font-size:13px;min-height:38px;background:var(--gold);box-shadow:0 2px 0 var(--gold-deep)}
+
+/* ---------- teacher key + print ---------- */
+.modal{position:fixed;inset:0;background:rgba(10,8,40,.6);display:none;place-items:center;z-index:20;padding:16px}
+.modal.on{display:grid}
+.modal .box{background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%;border:3px solid var(--ink)}
+#report{display:none}
+/* ---------- answer widget: type / handwrite / photo ---------- */
+.aw{border:1.5px solid #b9ac8e;border-radius:10px;background:#fff;overflow:hidden}
+.aw-tabs{display:flex;border-bottom:1.5px solid #b9ac8e;background:#f3ead6}
+.aw-tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:10px 4px;font:800 13px/1.15 var(--f-body);
+  color:var(--mute);border-right:1px solid #d8cdb4;min-height:46px;box-shadow:none}
+.aw-tabs button:last-child{border-right:0}
+.aw-tabs button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:inset 0 -3px 0 var(--violet)}
+.aw-tabs .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-left:5px;vertical-align:middle;visibility:hidden}
+.aw-tabs .dot.on{visibility:visible}
+.aw-p{display:none;padding:8px}.aw-p.on{display:block}
+.aw-p textarea.f{border:0;border-radius:6px}
+.aw-p textarea.f:focus{outline:2px solid var(--violet)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tools button{padding:7px 9px;font-size:13px;min-height:38px}
+.tools button.sel{background:var(--gold);box-shadow:0 2px 0 var(--gold-deep)}
+.tools .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;border:1.5px solid #0003}
+.cv-wrap{position:relative;border:1.5px dashed #b9ac8e;border-radius:8px;overflow:hidden;background-color:#fff;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+.cv-wrap canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.ph{position:relative;border:1.5px solid #b9ac8e;border-radius:8px;overflow:hidden;background:#fff;aspect-ratio:3/4}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.ph .pb{position:absolute;top:4px;right:4px;display:flex;gap:4px}
+.ph .pb button{padding:4px 9px;min-height:34px;font-size:15px;background:rgba(255,255,255,.94)}
+.add-ph{display:flex;gap:8px;flex-wrap:wrap}
+.add-ph label{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:800 14px/1 var(--f-body);border:2px solid var(--ink);
+  border-radius:10px;padding:11px 12px;background:var(--gold);box-shadow:0 3px 0 var(--gold-deep)}
+.add-ph label.alt{background:#fff;box-shadow:none}
+.add-ph input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pdfbox{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:14px;margin:14px 0}
+.pdfbox .big{width:100%;padding:15px;font-size:17px}
+.pdfbox .big:disabled{opacity:.6}
+.pdfout{display:none;margin-top:12px;gap:8px;flex-wrap:wrap}
+.pdfout.on{display:flex}
+.pdfout a,.pdfout button{flex:1 1 140px;text-align:center;text-decoration:none;font:800 15px/1.1 var(--f-body);border:2px solid var(--ink);
+  border-radius:10px;padding:12px;background:#fff;color:var(--ink)}
+.pdfout a.pri{background:var(--gold);box-shadow:0 3px 0 var(--gold-deep)}
+.status{font-weight:800;font-size:14px;margin:8px 0 0;min-height:1.2em}
+.status.err{color:var(--rust)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="back" href="index.html" aria-label="До списку лабораторних">←</a>
+    <h1><small>Лабораторна робота № 5</small>Визначення густини речовини (твердих тіл, рідин)</h1>
+    <button id="resetBtn" title="Повернути все на місця">↺ <span class="rs-label">Прибрати все</span></button>
+  </header>
+  <div class="main">
+    <div class="scene-wrap">
+      <div class="scenes" id="scenes" role="group" aria-label="Дослід на столі"><button data-s="solid" aria-pressed="true">Дослід 1. Тверді тіла</button><button data-s="liquid" aria-pressed="false">Дослід 2. Рідини</button></div>
+      <svg id="scene" aria-label="Лабораторний стіл: ваги, мірна посудина з водою, мірний циліндр, досліджувані тіла та рідини"></svg>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <aside class="sheet" id="sheet" aria-label="Робочий зошит">
+      <button class="handle" id="handle" aria-expanded="true"><span class="grip"></span>📒 Робочий зошит<span class="arr">▼</span></button>
+      <div class="tabs" role="tablist" id="tabs">
+        <button class="tab" role="tab" data-p="p1" aria-selected="true">Хід роботи</button>
+        <button class="tab" role="tab" data-p="p2" aria-selected="false">Таблиця</button>
+        <button class="tab" role="tab" data-p="p3" aria-selected="false">Висновок</button>
+        <button class="tab" role="tab" data-p="p4" aria-selected="false">Запитання</button>
+        <button class="tab" role="tab" data-p="p5" aria-selected="false">Творче</button>
+        <button class="tab" role="tab" data-p="p6" aria-selected="false">Здати</button>
+      </div>
+      <div class="body" id="sheetBody">
+
+        <section class="pane on" id="p1">
+          <div class="who">
+            <label for="w_cls">Клас</label><input class="f" id="w_cls" data-k="cls" autocomplete="off">
+            <label for="w_name">Прізвище та ім’я</label><input class="f" id="w_name" data-k="name" autocomplete="off">
+            <label for="w_date">Дата</label><input class="f" id="w_date" data-k="date" type="date">
+          </div>
+          <p><b>Тема.</b> Визначення густини речовини (твердих тіл, рідин).</p>
+          <p><b>Мета:</b> визначити густини пропонованих твердих тіл і рідин.</p>
+          <p><b>Обладнання:</b> ваги; досліджувані тверді тіла; мірна посудина з водою; мірний циліндр; досліджувані рідини.</p>
+          <h3>Хід роботи</h3>
+          <p class="note">Результати всіх вимірювань відразу заносьте до таблиці.</p>
+          <p><b>Дослід 1. Визначте густини твердих тіл правильної геометричної форми.</b></p>
+          <ol>
+            <li><b>Виміряйте масу досліджуваного тіла</b> 1А за допомогою вагів.</li>
+            <li><b>Виміряйте об’єм досліджуваного тіла</b> 1А за допомогою посудини з водою, зафіксувавши в таблиці об’єм води в посудині до і після повного занурення тіла у воду (утримуйте тіло під водою) та розрахувавши різницю цих значень (див. таблицю).</li>
+            <li><b>Визначте густину речовини, з якої виготовлене тіло</b> 1А (див. формулу в таблиці).</li>
+            <li>Користуючись таблицями густин деяких речовин у твердому стані <button class="inl" type="button" id="openTab">Таблиця (густина)</button>, <b>визначте назву речовини, з якої виготовлене досліджуване тіло.</b></li>
+            <li><b>Повторіть дії, описані в пунктах 1–4, із тілами</b> 1B, 1C, 1D, 1E.</li>
+          </ol>
+          <p><b>Дослід 2. Визначте густини рідин.</b></p>
+          <ol>
+            <li>Виміряйте масу порожнього мірного циліндра.</li>
+            <li>Налийте в циліндр досліджувану рідину і виміряйте її об’єм.</li>
+            <li>Виміряйте масу циліндра з рідиною та розрахуйте масу рідини.</li>
+            <li>Визначте густину рідини та, користуючись таблицею густин, назву речовини.</li>
+            <li>Повторіть дії з іншими рідинами.</li>
+          </ol>
+          <h3>Як працювати з моделлю</h3>
+          <ol>
+            <li>Перетягуй предмети пальцем або мишкою: на ваги, у посудину, назад на піднос. Досліди перемикаються кнопками над столом.</li>
+            <li>Щоб утримувати тіло під водою, не відпускай його.</li>
+            <li>Рівень води й рідини видно у віконці «Шкала під лупою».</li>
+            <li>Піднеси пляшку до верху циліндра і тримай: рідина ллється, доки не відпустиш. Щоб спорожнити циліндр, піднеси його до склянки для зливу і тримай.</li>
+            <li>Цей зошит можна опустити кнопкою «Робочий зошит», щоб звільнити стіл.</li>
+          </ol>
+        </section>
+
+        <section class="pane" id="p2">
+          <h2>Експеримент</h2>
+          <p class="note">Результати всіх вимірювань відразу заносьте до таблиці.</p>
+          <h3>Дослід 1. Тверді тіла</h3>
+          <div class="tw"><table class="mt">
+            <colgroup><col style="width:9%"><col style="width:13%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col></colgroup>
+            <thead><tr><th>Назва тіла</th><th>Маса тіла <i>m</i>, кг</th><th>Об’єм води <i>V</i>₁, л (дм³)</th><th>Об’єм води та тіла <i>V</i>₂, л (дм³)</th><th>Об’єм тіла <i>V</i> = <i>V</i>₂ − <i>V</i>₁, л (дм³)</th><th>Густина ρ = <span class="fr"><span><i>m</i></span><span><i>V</i></span></span>, кг/л (кг/дм³)</th><th>Речовина</th></tr></thead>
+            <tbody id="tbody"></tbody></table></div>
+          <h3>Дослід 2. Рідини</h3>
+          <div class="tw"><table class="mt">
+            <colgroup><col style="width:9%"><col style="width:15%"><col style="width:14%"><col style="width:14%"><col style="width:12%"><col style="width:13%"><col></colgroup>
+            <thead><tr><th>№</th><th>Маса циліндра <i>m</i>₁, г</th><th>Маса з рідиною <i>m</i>₂, г</th><th>Маса рідини <i>m</i> = <i>m</i>₂ − <i>m</i>₁, г</th><th>Об’єм рідини <i>V</i>, мл (см³)</th><th>Густина ρ = <span class="fr"><span><i>m</i></span><span><i>V</i></span></span>, г/см³</th><th>Речовина</th></tr></thead>
+            <tbody id="tbody2"></tbody></table></div>
+          <h3>Розрахунки</h3>
+          <textarea class="f grid" data-k="calc" data-ans="calc" rows="10" aria-label="Розрахунки"></textarea>
+        </section>
+
+        <section class="pane" id="p3">
+          <h2>Аналіз експерименту та його результатів</h2>
+          <p>Сформулюйте висновок, у якому зазначте: 1) яку фізичну величину і за допомогою яких приладів ви вимірювали; 2) які результати отримали; 3) які чинники могли вплинути на точність результатів.</p>
+          <textarea class="f" data-k="concl" data-ans="concl" rows="12" style="min-height:260px" aria-label="Висновок"></textarea>
+        </section>
+
+        <section class="pane" id="p4">
+          <h2>Контрольні запитання</h2>
+          <div class="q"><p>1. Прокоментуйте фізичний зміст густини речовини, з якої виготовлений брусок (див. перший дослід), отриманий в ході експерименту. Чому експериментально визначені значення густин речовин, з яких виготовлені досліджувані тіла, не співпадають з табличними?</p>
+            <textarea class="f grid" data-k="q1" data-ans="q1" aria-label="Відповідь на запитання 1"></textarea></div>
+          <div class="q"><p>2. Густину яких тіл (твердих, рідких, газоподібних) визначати найважче? Чому?</p>
+            <textarea class="f grid" data-k="q2" data-ans="q2" aria-label="Відповідь на запитання 2"></textarea></div>
+          <div class="q"><p>3. Уважно розгляньте пляшку з-під олії. Знайдіть за вказаними на пляшці даними значення об’єму та маси олії (нетто – це маса товару без упакування). Розрахуйте густину олії.</p>
+            <svg class="miniq" id="miniq" viewBox="0 0 700 400" aria-label="Малюнок до запитання 3: пляшка олії, на етикетці маса нетто 2760 г, об’єм 3 л (3 дм³)"></svg>
+            <textarea class="f grid" data-k="q3" data-ans="q3" aria-label="Відповідь на запитання 3"></textarea></div>
+        </section>
+
+        <section class="pane" id="p5">
+          <h2>Творче завдання</h2>
+          <div class="q"><p>Визначте об’єм власного тіла, знаючи, що густина тіла людини приблизно дорівнює густині води.</p>
+            <textarea class="f grid" data-k="c1" data-ans="c1" aria-label="Творче завдання"></textarea></div>
+          <p><button class="pri" id="toSubmit" style="width:100%;padding:13px">Далі: здати роботу →</button></p>
+        </section>
+
+        <section class="pane" id="p6">
+          <h2>Здати роботу</h2>
+          <p>Твій варіант: <span class="code" id="vcode"></span></p>
+          <p class="note">Маси та об’єми у кожного учня свої, тому результати не можна списати в сусіда. Код варіанта буде надруковано у звіті.</p>
+          <h3>Що вже заповнено</h3>
+          <ul class="check" id="checklist"></ul>
+          <div class="pdfbox">
+            <button class="pri big" id="pdfBtn">📄 Сформувати PDF</button>
+            <p class="status" id="pdfStatus" role="status"></p>
+            <div class="pdfout" id="pdfOut">
+              <a class="pri" id="pdfDl" download>⬇ Завантажити PDF</a>
+              <a id="pdfView" target="_blank" rel="noopener">👁 Переглянути</a>
+              <button id="pdfShare" hidden>📤 Надіслати в Classroom</button>
+            </div>
+          </div>
+          <h3>Як здати в Google Classroom</h3>
+          <ol>
+            <li>Натисни «Сформувати PDF», потім «Завантажити PDF» (на телефоні можна одразу «Надіслати в Classroom»).</li>
+            <li>Відкрий завдання в Classroom → «Додати або створити» → «Файл» і вибери цей PDF.</li>
+            <li>Натисни «Здати».</li>
+          </ol>
+          <p class="note">Усе, що ти пишеш, малюєш і фотографуєш, зберігається на цьому пристрої автоматично.</p>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="dmodal"><div class="box" role="dialog" aria-label="Таблиця густин">
+  <p style="display:flex;align-items:center;gap:10px;margin:0 0 6px"><b style="font:400 18px var(--f-display);flex:1">Таблиця густин</b><button id="dclose">Закрити</button></p>
+  <div id="dtab"></div>
+</div></div>
+
+<div class="modal" id="tmodal"><div class="box">
+  <h2 style="margin:0 0 8px;font:400 18px var(--f-display)">Ключ для вчителя</h2>
+  <p style="font-size:14px">Введіть код варіанта зі звіту учня.</p>
+  <input class="f" id="tcode" placeholder="Код варіанта" autocomplete="off" style="text-transform:uppercase">
+  <div id="tout" style="margin-top:10px;font-size:14px"></div>
+  <p style="text-align:right;margin:10px 0 0"><button id="tclose">Закрити</button></p>
+</div></div>
+
+
+<script>
+(()=>{
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+function S(tag,attrs,parent){const e=document.createElementNS(NS,tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function T(txt,attrs,parent){const e=S("text",attrs,parent);e.textContent=txt;return e}
+
+/* ================= variant (per student, saved on device) ================= */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function variant(seed){
+  const r=mulberry(seed);
+  const near=(base,p)=>base*(1+(r()*2-1)*p);
+  // [substance, density kg/l, base volume in divisions (0,1 l), spread]
+  const B={"1A":["Алмаз",3.5,55,.08],"1B":["Сосна",.4,60,.08],"1C":["Золото",19.3,20,.10],"1D":["Алюміній",2.7,40,.08],"1E":["Свинець",11.3,30,.10]};
+  const o={vol:{},m:{},name:{}};
+  for(const k in B){const [n,rho,v,p]=B[k]; o.name[k]=n;
+    o.vol[k]=Math.round(near(v,p));                              // multiple of 0,1 l
+    o.m[k]=Math.round(near(rho,.008)*o.vol[k]*10);}              // multiple of 0,01 kg; real samples differ a little from the table
+  o.v1=Math.round(near(100,.05));o.v1=o.v1*10+Math.floor(r()*10); // water in the vessel, 0,1 l
+  o.cyl=Math.round(near(1240,.08));                              // empty cylinder, 0,1 g
+  o.liq=["Спирт","Олива машинна","Гліцерин"]; o.rho=[800,900,1260].map(x=>Math.round(near(x,.008)));
+  return o;
+}
+const LS="lab5_density_v1";
+let store={}; try{store=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+if(!store.seed){store.seed=(Math.floor(Math.random()*2147483000)+1000);}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
+save();
+const V=variant(store.seed);
+const CODE=store.seed.toString(36).toUpperCase();
+document.getElementById("vcode").textContent=CODE;
+
+/* ================= drawing helpers ================= */
+const svg=document.getElementById("scene");
+function defs(root,p){
+  const d=S("defs",null,root);
+  const lg=(id,stops,x2="1",y2="0")=>{const g=S("linearGradient",{id:p+id,x1:"0",y1:"0",x2,y2},d);stops.forEach(([o,c])=>S("stop",{offset:o,"stop-color":c},g))};
+  lg("metal",[[0,"#6f757c"],[.3,"#e9edf0"],[.55,"#a9afb5"],[1,"#5d6369"]]);
+  lg("plate",[[0,"#f2f4f6"],[1,"#a4abb1"]],"0","1");
+  lg("wood",[[0,"#b9834a"],[1,"#8c5a2b"]],"0","1");
+  lg("glass",[[0,"rgba(170,210,235,.55)"],[.4,"rgba(240,250,255,.18)"],[1,"rgba(150,190,220,.5)"]]);
+  lg("water",[[0,"rgba(75,160,225,.55)"],[1,"rgba(25,95,170,.68)"]],"0","1");
+  lg("oil",[[0,"#f7dc6f"],[.5,"#fff0a8"],[1,"#e5b93a"]]);
+}
+const FONT="Nunito,Arial,sans-serif";
+const BODY_KEYS=["1A","1B","1C","1D","1E"];
+const COLORS={"1A":["#8a3f8f","#b06ab4","#652c69"],"1B":["#3a8a68","#67b393","#28634a"],"1C":["#c2513b","#e0836f","#8f3827"],
+  "1D":["#3d6fb5","#7299d3","#2a4f85"],"1E":["#d17a22","#eda55b","#985514"]};
+const DM=64;                       // 1 dm on the picture
+const PL=3.2;                      // vessel: height of one litre on the picture
+const CYL_H=320, CYL_W=58, CYL_TOP=366;  // measuring cylinder: 100 ml, inner width, full height
+const LIQ_COL=["rgba(150,200,235,.5)","rgba(214,160,40,.72)","rgba(200,215,205,.62)"];
+// picture size only roughly follows the volume, so it gives nothing away
+const side=k=>Math.round(DM*Math.cbrt(V.vol[k]/10)/4)*4;
+function drawBody(g,k){
+  const s=side(k), d=Math.round(s*.2), c=COLORS[k];
+  S("polygon",{points:`${-s/2},${-s} ${-s/2+d},${-s-d} ${s/2+d},${-s-d} ${s/2},${-s}`,fill:c[1],stroke:c[2]},g);
+  S("polygon",{points:`${s/2},${-s} ${s/2+d},${-s-d} ${s/2+d},${-d} ${s/2},0`,fill:c[2],stroke:c[2]},g);
+  S("rect",{x:-s/2,y:-s,width:s,height:s,fill:c[0],stroke:c[2]},g);
+  S("rect",{x:-s/2+7,y:-s+7,width:36,height:25,rx:5,fill:"#fffdf6",stroke:"#1B1440","stroke-width":1.2},g);
+  T(k,{x:-s/2+25,y:-s+26,"text-anchor":"middle","font-size":19,"font-weight":900,fill:"#1B1440","font-family":FONT},g);
+}
+function drawBottle(g,i){
+  S("rect",{x:-40,y:-128,width:80,height:134,fill:"transparent"},g);
+  S("path",{d:"M-33 -6Q-33 0 -27 0L27 0Q33 0 33 -6L33 -74Q33 -88 14 -94L14 -112L-14 -112L-14 -94Q-33 -88 -33 -74Z",fill:"rgba(235,246,252,.75)",stroke:"#6d93b0","stroke-width":2},g);
+  S("path",{d:"M-30 -6Q-30 -3 -27 -3L27 -3Q30 -3 30 -6L30 -72L-30 -72Z",fill:LIQ_COL[i]},g);
+  S("rect",{x:-17,y:-120,width:34,height:10,rx:3,fill:"#dfeaf1",stroke:"#6d93b0","stroke-width":1.5},g);
+  S("rect",{x:-27,y:-56,width:54,height:36,rx:4,fill:"#fffdf6",stroke:"#1B1440","stroke-width":1.2},g);
+  T("№ "+(i+1),{x:0,y:-31,"text-anchor":"middle","font-size":21,"font-weight":900,fill:"#1B1440","font-family":FONT},g);
+}
+function drawCylinder(g){
+  const w=CYL_W, base=18;              // glass bottom is 18 above the foot
+  S("rect",{x:-52,y:-CYL_TOP-8,width:104,height:CYL_TOP+12,fill:"transparent"},g);
+  const liq=S("rect",{x:-w/2+2,y:-base,width:w-4,height:0,fill:"transparent"},g);
+  const surf=S("line",{x1:-w/2+2,x2:w/2-2,y1:-base,y2:-base,stroke:"rgba(20,50,80,.55)","stroke-width":1.5,opacity:0},g);
+  S("path",{d:`M${-w/2-7} ${-CYL_TOP}L${-w/2} ${-CYL_TOP+10}L${-w/2} ${-base}L${w/2} ${-base}L${w/2} ${-CYL_TOP+10}L${w/2+4} ${-CYL_TOP}Z`,fill:"url(#Sglass)",stroke:"#6d93b0","stroke-width":2,"stroke-linejoin":"round"},g);
+  S("path",{d:`M${-w/2+4} ${-base}L${w/2-4} ${-base}L50 -4Q50 0 44 0L-44 0Q-50 0 -50 -4Z`,fill:"#cfdfe9",stroke:"#6d93b0","stroke-width":2},g);
+  for(let v=0;v<=100;v++){
+    const y=-base-v*CYL_H/100, l=v%10===0?25:v%5===0?17:9;
+    S("line",{x1:w/2,x2:w/2-l,y1:y,y2:y,stroke:"#b35c0a","stroke-width":v%5===0?1.5:.7},g);
+    if(v%20===0&&v)T(String(v),{x:w/2-29,y:y+5,"text-anchor":"end","font-size":14,"font-weight":800,fill:"#8a4504","font-family":FONT},g);
+  }
+  T("мл",{x:0,y:-CYL_TOP+22,"text-anchor":"middle","font-size":14,"font-weight":800,fill:"#8a4504","font-family":FONT},g);
+  return {liq,surf,base};
+}
+
+/* ================= layout (landscape desk vs phone portrait) ================= */
+const LAY={
+  solid:{
+    wide:{vb:[1100,720],ves:[325,105,320,385],lens:[720,92,190,340],scale:[160,402],poster:[940,150,140,200],tray:[40,594,1020,96],base:674,font:17},
+    tall:{vb:[700,1110],ves:[40,85,320,385],lens:[440,85,220,340],scale:[190,690],poster:[430,590,230,190],tray:[10,890,680,110],base:983,font:22}},
+  liquid:{
+    wide:{vb:[1100,720],stand:[450,470],lens:[720,92,190,340],scale:[165,458],poster:[940,150,140,200],tray:[300,634,420,56],trayX:[380,510,640],base:678,beaker:[835,690],font:17},
+    tall:{vb:[700,1110],stand:[190,480],lens:[440,85,220,340],scale:[190,930],poster:[430,468,230,120],tray:[375,745,315,58],trayX:[428,532,636],base:790,beaker:[540,1030],font:22}}
+};
+let scene="solid", mode, L, layers={};
+const SC={solid:{v:0,w:0,lcd:null},liquid:{v:0,w:0,lcd:null}};  // electronic scales: shown value and its speed
+const water={v:0,w:0};                                           // level in the vessel, litres
+const cyl={loc:"stand",ax:0,ay:0,ml:0,kind:-1,show:0,sw:0,ang:0,el:null};
+const bodies=BODY_KEYS.map(k=>({type:"body",key:k,loc:"home",ax:0,ay:0,vy:0,el:null}));
+const bottles=[0,1,2].map(i=>({type:"bottle",i,loc:"home",ax:0,ay:0,ang:0,pour:false,el:null}));
+let dragging=null;
+
+function sign(txt,x,y,o={}){return T(txt,{x,y,"font-size":L.font,"font-weight":900,fill:"#5e3a17","font-family":FONT,...o},svg)}
+function build(){
+  mode=(svg.clientWidth/Math.max(1,svg.clientHeight))<0.95?"tall":"wide";
+  L=LAY[scene][mode]; layers={};
+  svg.innerHTML=""; svg.setAttribute("viewBox",`0 0 ${L.vb[0]} ${L.vb[1]}`); defs(svg,"S");
+  S("rect",{x:0,y:0,width:L.vb[0],height:L.vb[1],fill:"transparent"},svg);
+  buildTray(); buildPoster(); buildScale();
+  if(scene==="solid")buildVessel(); else buildLiquid();
+  buildLens();
+  layers.home=S("g",null,svg); layers.drag=S("g",null,svg);
+  const list=scene==="solid"?bodies:[...bottles,cyl];
+  list.forEach(makeEl); list.forEach(place);
+}
+function buildTray(){
+  const [x,y,w,h]=L.tray;
+  S("rect",{x,y,width:w,height:h,rx:12,fill:"url(#Swood)",stroke:"#5e3a17","stroke-width":2},svg);
+  S("rect",{x:x+7,y:y+7,width:w-14,height:h-14,rx:8,fill:"#c99a62"},svg);
+  if(scene==="solid"){
+    const tot=BODY_KEYS.reduce((a,k)=>a+side(k)*1.2,0), gap=(w-20-tot)/5; let cx=x+10+gap/2; L.slots={};
+    BODY_KEYS.forEach(k=>{const s=side(k);L.slots[k]=[cx+s/2,L.base];cx+=s*1.2+gap});
+    sign("Досліджувані тіла",x+w/2,y+h+(mode==="wide"?21:30),{"text-anchor":"middle"});
+  }else sign("Рідини",x+w/2,y+h+(mode==="wide"?21:26),{"text-anchor":"middle"});
+}
+function buildPoster(){
+  const [x,y,w,h]=L.poster, g=S("g",{style:"cursor:pointer",role:"button",tabindex:0,"aria-label":"Відкрити таблицю густин"},svg);
+  S("rect",{x:x+4,y:y+5,width:w,height:h,rx:8,fill:"rgba(60,40,10,.25)"},g);
+  S("rect",{x,y,width:w,height:h,rx:8,fill:"#fffdf6",stroke:"#1B1440","stroke-width":2.5},g);
+  S("path",{d:`M${x} ${y+56}L${x} ${y+8}Q${x} ${y} ${x+8} ${y}L${x+w-8} ${y}Q${x+w} ${y} ${x+w} ${y+8}L${x+w} ${y+56}Z`,fill:"#7B3FE4",stroke:"#1B1440","stroke-width":2.5},g);
+  ["Таблиця","густин"].forEach((t,i)=>T(t,{x:x+w/2,y:y+24+i*22,"text-anchor":"middle","font-size":20,fill:"#fff","font-family":"'Russo One',"+FONT},g));
+  for(let r=0;r<Math.floor((h-66)/22);r++){const yy=y+74+r*22;
+    S("rect",{x:x+12,y:yy,width:w*.48,height:7,rx:3,fill:"#d8cdb4"},g);S("rect",{x:x+w-12-w*.22,y:yy,width:w*.22,height:7,rx:3,fill:"#f6a64a"},g)}
+  g.addEventListener("click",openTable); g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openTable()}});
+}
+function buildScale(){
+  const [cx,y]=L.scale; layers.scaleBack=S("g",null,svg);
+  S("path",{d:`M${cx-98} ${y+26}L${cx+98} ${y+26}L${cx+116} ${y+104}Q${cx+116} ${y+112} ${cx+108} ${y+112}L${cx-108} ${y+112}Q${cx-116} ${y+112} ${cx-116} ${y+104}Z`,fill:"url(#Splate)",stroke:"#4c5258","stroke-width":2},svg);
+  S("rect",{x:cx-78,y:y+34,width:156,height:48,rx:8,fill:"#c9dcb6",stroke:"#1B1440","stroke-width":2.5},svg);
+  SC[scene].lcd=T("",{x:cx+66,y:y+68,"text-anchor":"end","font-size":28,"font-weight":900,fill:"#1c2a14","font-family":"'DejaVu Sans Mono','Courier New',monospace","letter-spacing":"-1"},svg);
+  layers.plat=S("g",null,svg);
+  S("rect",{x:cx-18,y:y+8,width:36,height:20,fill:"url(#Smetal)"},layers.plat);
+  S("rect",{x:cx-104,y:y,width:208,height:13,rx:6,fill:"url(#Smetal)",stroke:"#4c5258","stroke-width":1.5},layers.plat);
+  layers.onScale=S("g",null,layers.plat);
+  T("ВАГИ",{x:cx,y:y+102,"text-anchor":"middle","font-size":17,"font-weight":900,fill:"#2f3439","font-family":FONT},svg);
+}
+function buildVessel(){
+  const [x,y,w,h]=L.ves, d=26, B=y+h;
+  sign("Мірна посудина з водою",x+w/2+6,y-38,{"text-anchor":"middle"});
+  S("path",{d:`M${x} ${y}L${x+d} ${y-d}L${x+w+d} ${y-d}L${x+w+d} ${B-d}L${x+w} ${B}L${x} ${B}Z`,fill:"rgba(225,240,250,.6)",stroke:"#6d93b0","stroke-width":1.5},svg);
+  S("path",{d:`M${x+d} ${y-d}L${x+d} ${B-d}L${x+w+d} ${B-d}M${x+d} ${B-d}L${x} ${B}`,fill:"none",stroke:"#9ab7cb","stroke-width":1.5},svg);
+  layers.wTop=S("polygon",{fill:"#9fd0f2","fill-opacity":.75,stroke:"#4d91c4","stroke-width":1},svg);
+  layers.inV=S("g",null,svg);
+  layers.wFront=S("rect",{x,width:w,fill:"url(#Swater)"},svg);
+  layers.wSide=S("polygon",{fill:"rgba(25,95,170,.5)"},svg);
+  layers.wLine=S("line",{x1:x,x2:x+w,stroke:"#1f6ca8","stroke-width":2},svg);
+  S("path",{d:`M${x} ${y}L${x} ${B}L${x+w} ${B}L${x+w} ${y}L${x+w+d} ${y-d}M${x+w} ${B}L${x+w+d} ${B-d}`,fill:"none",stroke:"#4f7c9c","stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+  S("line",{x1:x,y1:y,x2:x+w,y2:y,stroke:"#4f7c9c","stroke-width":1.5},svg);
+  for(let v=0;v<=115;v+=5){const yy=B-v*PL,l=v%10===0?20:11;
+    S("line",{x1:x+2,x2:x+2+l,y1:yy,y2:yy,stroke:"#d9730d","stroke-width":v%10===0?2.4:1.6},svg);
+    if(v%20===0&&v)T(String(v),{x:x+26,y:yy+6,"font-size":17,"font-weight":900,fill:"#8a4504",stroke:"#fff","stroke-width":3,"paint-order":"stroke","font-family":FONT},svg)}
+  T("л",{x:x+10,y:y+22-d+18,"font-size":17,"font-weight":900,fill:"#8a4504","font-family":FONT},svg);
+}
+function buildLiquid(){
+  const [sx,sy]=L.stand;
+  sign("Мірний циліндр",sx,sy+46,{"text-anchor":"middle"});
+  S("rect",{x:sx-85,y:sy,width:170,height:16,rx:6,fill:"url(#Swood)",stroke:"#5e3a17","stroke-width":2},svg);
+  layers.stand=S("g",null,svg);
+  const [bx,by]=L.beaker;
+  layers.beakerW=S("rect",{x:bx-50,y:by,width:100,height:0,fill:"rgba(120,160,170,.55)"},svg);
+  S("path",{d:`M${bx-62} ${by-112}L${bx-54} ${by-104}L${bx-54} ${by-8}Q${bx-54} ${by} ${bx-46} ${by}L${bx+46} ${by}Q${bx+54} ${by} ${bx+54} ${by-8}L${bx+54} ${by-112}`,fill:"url(#Sglass)",stroke:"#6d93b0","stroke-width":2.5},svg);
+  sign("Склянка для зливу",mode==="wide"?bx+72:bx,mode==="wide"?by-12:by+30,mode==="wide"?{}:{"text-anchor":"middle"});
+  layers.stream=S("line",{stroke:"#8cc","stroke-width":5,"stroke-linecap":"round",opacity:0},svg);
+}
+/* magnifier over the scale: 2 l (or 20 ml) in the window */
+function buildLens(){
+  const [x,y,w,h]=L.lens;
+  const cp=S("clipPath",{id:"lensClip"},svg); S("rect",{x,y,width:w,height:h,rx:22},cp);
+  layers.ray=S("line",{stroke:"#1B1440","stroke-width":2,"stroke-dasharray":"6 6",opacity:.55},svg);
+  layers.rayDot=S("circle",{r:7,fill:"none",stroke:"#1B1440","stroke-width":2.5},svg);
+  S("rect",{x:x+w/2-13,y:y+h,width:26,height:mode==="wide"?76:38,rx:10,fill:"url(#Swood)",stroke:"#5e3a17","stroke-width":2},svg);
+  S("rect",{x,y,width:w,height:h,rx:22,fill:"#fbfdff"},svg);
+  const g=S("g",{"clip-path":"url(#lensClip)"},svg);
+  layers.lw=S("rect",{x,width:w,height:h,y:y+h/2,fill:"rgba(75,160,225,.45)"},g);
+  S("rect",{x:x,y,width:w*.62,height:h,fill:"rgba(246,166,74,.28)"},g);
+  layers.ll=S("line",{x1:x,x2:x+w,y1:y+h/2,y2:y+h/2,stroke:"#14507f","stroke-width":2.5},g);
+  layers.lt=S("g",null,g);
+  S("rect",{x,y,width:w,height:h,rx:22,fill:"none",stroke:"#1B1440","stroke-width":9},svg);
+  S("rect",{x,y,width:w,height:h,rx:22,fill:"none",stroke:"#d5dade","stroke-width":4},svg);
+  sign("Шкала під лупою, "+(scene==="solid"?"л":"мл"),x+w/2,y-16,{"text-anchor":"middle"});
+  layers.ticks=[]; for(let i=0;i<24;i++){layers.ticks.push([S("line",{x1:x+4,stroke:"#8a4504"},layers.lt),T("",{x:x+w*.61,"text-anchor":"end","dominant-baseline":"central","font-size":30,"font-weight":900,fill:"#1B1440",stroke:"#fff","stroke-width":6,"paint-order":"stroke","font-family":FONT},layers.lt)])}
+}
+function drawLens(val,max,step,px,py,color){
+  const [x,y,w,h]=L.lens, per=h/20, c=y+h/2, v0=val/step;          // value in divisions
+  const a=Math.ceil(v0-11), M=Math.round(max/step);
+  layers.ticks.forEach(([ln,tx],i)=>{
+    const n=a+i, yy=c-(n-v0)*per, on=n>=0&&n<=M&&yy>y-20&&yy<y+h+20;
+    ln.style.display=tx.style.display=on?"":"none"; if(!on)return;
+    const big=n%10===0, mid=n%5===0;
+    ln.setAttribute("x2",x+(big?52:mid?38:24)); ln.setAttribute("y1",yy); ln.setAttribute("y2",yy); ln.setAttribute("stroke-width",big?3.4:mid?2.6:1.7);
+    const s=big?String(Math.round(n*step)):""; if(tx.textContent!==s)tx.textContent=s; tx.setAttribute("y",yy);
+  });
+  layers.lw.setAttribute("fill",color);
+  layers.ray.setAttribute("x1",px+7); layers.ray.setAttribute("y1",py); layers.ray.setAttribute("x2",x-4); layers.ray.setAttribute("y2",c);
+  layers.rayDot.setAttribute("cx",px); layers.rayDot.setAttribute("cy",py);
+}
+
+/* ================= items ================= */
+function makeEl(it){
+  const g=S("g",{class:"it"});
+  if(it===cyl){const r=drawCylinder(g);it.liq=r.liq;it.surf=r.surf;it.base=r.base}
+  else if(it.type==="bottle"){drawBottle(g,it.i);S("title",null,g).textContent="Рідина № "+(it.i+1)}
+  else {drawBody(g,it.key);S("title",null,g).textContent="Тіло "+it.key}
+  g.addEventListener("pointerdown",e=>{
+    if(dragging||e.button>0)return; e.preventDefault();
+    const p=pt(e); it.vy=0; it.pour=false;
+    dragging={it,id:e.pointerId,off:[p[0]-it.ax,p[1]-it.ay],p,from:it.loc};
+    it.loc="drag"; place(it); svg.classList.add("dragging"); try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  it.el=g;
+}
+function place(it){
+  let par=layers.home;
+  if(it.loc==="home"){ [it.ax,it.ay]=it.type==="body"?L.slots[it.key]:[L.trayX[it.i],L.base]; }
+  else if(it.loc==="stand"){ [it.ax,it.ay]=L.stand; par=layers.stand; }
+  else if(it.loc==="scale"){ [it.ax,it.ay]=L.scale; par=layers.onScale; }
+  else if(it.loc==="vessel"){ const [x,y,w,h]=L.ves; it.ax=x+w*it.rx; it.ay=y+h-it.ry; par=layers.inV; }
+  else par=layers.drag;
+  if(it.el.parentNode!==par)par.appendChild(it.el);
+  draw(it);
+}
+function draw(it){
+  let t=`translate(${it.ax},${it.ay})`;
+  if(it.ang){const m=it===cyl?CYL_TOP:114; t=`translate(${it.ax},${it.ay-m}) rotate(${it.ang}) translate(0,${m})`}
+  it.el.setAttribute("transform",t);
+}
+function pt(e){const m=svg.getScreenCTM().inverse();const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return[p.x,p.y]}
+svg.addEventListener("pointermove",e=>{if(dragging&&e.pointerId===dragging.id){e.preventDefault();dragging.p=pt(e);moveDrag()}});
+const overScale=it=>Math.abs(it.ax-L.scale[0])<115&&it.ay>L.scale[1]-190&&it.ay<L.scale[1]+120;
+function keepRel(it){const [x,y,w,h]=L.ves;it.rx=(it.ax-x)/w;it.ry=y+h-it.ay}
+function moveDrag(){
+  const d=dragging, it=d.it; let x=d.p[0]-d.off[0], y=d.p[1]-d.off[1];
+  const [W,H]=L.vb;
+  if(it.type==="body"){
+    const s=side(it.key), [vx,vy,vw,vh]=L.ves;
+    const cx=x, inside=cx>vx-10&&cx<vx+vw+10&&y>vy+6&&y-s<vy+vh;
+    if(inside){ it.inside=true; x=Math.max(vx+s/2+3,Math.min(vx+vw-s/2-3,x)); y=Math.min(vy+vh-2,y); }
+    else it.inside=false;
+    it.ax=Math.max(s/2,Math.min(W-s/2,x)); it.ay=Math.max(s,Math.min(H,y));
+    const busy=bodies.some(b=>b!==it&&b.loc==="vessel"); if(busy)it.inside=false;
+    const par=it.inside?layers.inV:layers.drag; if(it.el.parentNode!==par)par.appendChild(it.el);
+  }else if(it.type==="bottle"){
+    const t=cyl, top=t.ay-CYL_TOP; it.pour=Math.abs(x-t.ax)<85&&y-60<t.ay-60&&y>top-60;
+    if(it.pour&&cyl.ml>0&&cyl.kind!==it.i){it.pour=false;if(!d.warned){d.warned=true;toast("У циліндрі інша рідина")}}
+    it.ax=it.pour?t.ax+2:Math.max(40,Math.min(W-40,x)); it.ay=it.pour?top-16+114:Math.max(128,Math.min(H,y));
+  }else{
+    const [bx,by]=L.beaker; it.drain=Math.abs(x-bx)<100&&y>by-130&&cyl.ml>0||it.drain&&Math.abs(x-bx)<120&&y>by-150;
+    it.ax=it.drain?bx-10:Math.max(52,Math.min(W-52,x)); it.ay=it.drain?by-130+CYL_TOP:Math.max(CYL_TOP,Math.min(H,y));
+  }
+  draw(it);
+}
+function endDrag(e){
+  const d=dragging; if(!d||e.pointerId!==d.id)return; const it=d.it; dragging=null; svg.classList.remove("dragging");
+  if(it.type==="body"){
+    if(it.inside){keepRel(it);it.vy=0;it.loc="vessel";it.inside=false}
+    else if(overScale(it)&&!bodies.some(b=>b!==it&&b.loc==="scale"))it.loc="scale";
+    else it.loc="home";
+  }else if(it.type==="bottle"){ it.pour=false; it.loc="home"; cyl.ml=Math.round(cyl.ml); if(!cyl.ml)cyl.kind=-1; }
+  else { it.drain=false; cyl.ml=Math.round(cyl.ml); if(!cyl.ml)cyl.kind=-1; it.loc=overScale(it)?"scale":"stand"; }
+  it.ang=0; place(it);
+}
+svg.addEventListener("pointerup",endDrag); svg.addEventListener("pointercancel",endDrag);
+let tt; function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
+
+/* ================= physics ================= */
+// part of the body under water; its bottom is ry px above the vessel floor
+function sunk(it,ry){const s=side(it.key),vp=V.vol[it.key]/10*PL;return Math.max(0,Math.min(1,(V.v1/10*PL-ry)/(s-vp)))}
+function spring(o,target,k,c,dt){o.w+=(k*(target-o.v)-c*o.w)*dt;o.v+=o.w*dt;if(Math.abs(target-o.v)<1e-4&&Math.abs(o.w)<1e-3){o.v=target;o.w=0}}
+const ease=(it,to,dt)=>{it.ang+=(to-it.ang)*Math.min(1,dt*9);if(Math.abs(it.ang-to)<.3)it.ang=to};
+function step(dt){
+  // solids in the vessel
+  let disp=0;
+  if(scene==="solid"&&L){
+    const h=L.ves[3];
+    bodies.forEach(it=>{
+      if(it.loc==="vessel"){
+        const rho=V.m[it.key]/V.vol[it.key]/10;
+        const f=sunk(it,it.ry);
+        it.vy+=(-1100*(rho-f)/(rho+.6)-(f>0?4.2:0)*it.vy)*dt; it.ry+=it.vy*dt;
+        if(it.ry<2){it.ry=2;it.vy=0} if(it.ry>h+160){it.ry=h+160;it.vy=0}
+        disp+=sunk(it,it.ry)*V.vol[it.key]/10; it.ay=L.ves[1]+h-it.ry; draw(it);
+      }else if(it.loc==="drag"&&it.inside){ disp+=sunk(it,L.ves[1]+h-it.ay)*V.vol[it.key]/10; }
+    });
+    spring(water,V.v1/10+disp,150,11,dt);
+    const on=bodies.find(b=>b.loc==="scale"); spring(SC.solid,on?V.m[on.key]/100:0,120,13,dt);
+  }
+  if(scene==="liquid"&&L){
+    const b=dragging&&dragging.it.type==="bottle"?dragging.it:null;
+    if(b){ ease(b,b.pour?-112:0,dt); draw(b);
+      if(b.pour&&b.ang<-100&&cyl.ml<100){cyl.kind=b.i;cyl.ml=Math.min(100,cyl.ml+13*dt)} }
+    if(dragging&&dragging.it===cyl){ ease(cyl,cyl.drain?102:0,dt); draw(cyl);
+      if(cyl.drain&&cyl.ang>85){cyl.ml=Math.max(0,cyl.ml-70*dt);layers.bk=Math.min(70,(layers.bk||0)+45*dt)} }
+    const q={v:cyl.show,w:cyl.sw}; spring(q,cyl.ml,160,16,dt); cyl.show=Math.max(0,q.v); cyl.sw=q.w;
+    spring(SC.liquid,cyl.loc==="scale"?V.cyl/10+cyl.ml*(cyl.kind<0?0:V.rho[cyl.kind])/1000:0,120,13,dt);
+  }
+}
+function render(){
+  const sc=SC[scene], txt=scene==="solid"?Math.max(0,sc.v).toFixed(2)+" кг":Math.max(0,sc.v).toFixed(1)+" г", t=txt.replace(".",",");
+  if(sc.lcd.textContent!==t)sc.lcd.textContent=t;
+  layers.plat.setAttribute("transform",`translate(0,${Math.max(0,Math.min(7,sc.v/(scene==="solid"?7:60)))})`);
+  if(scene==="solid"){
+    const [x,y,w,h]=L.ves,B=y+h,d=26,ys=B-water.v*PL;
+    layers.wFront.setAttribute("y",ys);layers.wFront.setAttribute("height",B-ys);
+    layers.wLine.setAttribute("y1",ys);layers.wLine.setAttribute("y2",ys);
+    layers.wTop.setAttribute("points",`${x},${ys} ${x+d},${ys-d} ${x+w+d},${ys-d} ${x+w},${ys}`);
+    layers.wSide.setAttribute("points",`${x+w},${ys} ${x+w+d},${ys-d} ${x+w+d},${B-d} ${x+w},${B}`);
+    drawLens(water.v,118,.1,x+14,ys,"rgba(75,160,225,.45)");
+    layers.ray.setAttribute("x1",x+w+8); layers.rayDot.setAttribute("cx",x+w); 
+  }else{
+    const hh=cyl.show*CYL_H/100;
+    cyl.liq.setAttribute("y",-cyl.base-hh);cyl.liq.setAttribute("height",hh);cyl.liq.setAttribute("fill",cyl.kind<0?"transparent":LIQ_COL[cyl.kind]);
+    cyl.surf.setAttribute("y1",-cyl.base-hh);cyl.surf.setAttribute("y2",-cyl.base-hh);cyl.surf.setAttribute("opacity",hh>.5?1:0);
+    drawLens(cyl.show,100,1,cyl.ax+CYL_W/2,cyl.ay-cyl.base-hh,cyl.kind<0?"rgba(255,255,255,0)":LIQ_COL[cyl.kind]);
+    const tilt=Math.abs(cyl.ang)>2; layers.ray.style.display=layers.rayDot.style.display=tilt?"none":"";
+    const b=dragging&&dragging.it.type==="bottle"?dragging.it:null, st=layers.stream;
+    if(b&&b.pour&&b.ang<-100&&cyl.ml<100){st.setAttribute("x1",cyl.ax);st.setAttribute("x2",cyl.ax);st.setAttribute("y1",cyl.ay-CYL_TOP-14);st.setAttribute("y2",cyl.ay-cyl.base-hh);st.setAttribute("stroke",LIQ_COL[b.i]);st.setAttribute("opacity",1)}
+    else if(cyl.drain&&cyl.ang>85&&cyl.ml>0){const [bx,by]=L.beaker;st.setAttribute("x1",cyl.ax);st.setAttribute("x2",cyl.ax);st.setAttribute("y1",by-128);st.setAttribute("y2",by-6);st.setAttribute("stroke",LIQ_COL[Math.max(0,cyl.kind)]);st.setAttribute("opacity",1)}
+    else st.setAttribute("opacity",0);
+    const bh=layers.bk||0; layers.beakerW.setAttribute("y",L.beaker[1]-3-bh);layers.beakerW.setAttribute("height",bh);
+    if(bh&&!(cyl.drain))layers.bk=Math.max(0,bh-12/60);
+  }
+}
+let last=performance.now();
+function frame(now){
+  let dt=Math.min(.05,(now-last)/1000); last=now;
+  if(L){ while(dt>0){const h=Math.min(dt,.008);step(h);dt-=h} render(); }
+  requestAnimationFrame(frame);
+}
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(dragging)return;
+  bodies.forEach(b=>{b.loc="home";b.vy=0}); bottles.forEach(b=>{b.loc="home";b.ang=0}); Object.assign(cyl,{loc:"stand",ml:0,kind:-1,ang:0,drain:false});
+  (scene==="solid"?bodies:[...bottles,cyl]).forEach(place); toast("Усе повернуто на місця");
+});
+function setScene(s){
+  if(dragging)return; scene=s;
+  document.querySelectorAll("#scenes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===s)); build();
+}
+document.getElementById("scenes").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setScene(b.dataset.s)});
+
+/* ---- reference table ---- */
+function openTable(){document.getElementById("dmodal").classList.add("on")}
+const TAB_S=[["Золото","19,3"],["Свинець","11,3"],["Срібло","10,5"],["Мідь","8,9"],["Латунь","8,5"],["Сталь, залізо","7,8"],["Олово","7,3"],["Титан","4,5"],["Алмаз","3,5"],["Алюміній","2,7"],["Скло віконне","2,5"],["Цегла","1,8"],["Лід","0,9"],["Дуб (сухий)","0,7"],["Сосна (суха)","0,4"],["Корок","0,24"]];
+const TAB_L=[["Ртуть","13,6"],["Кислота сірчана","1,8"],["Мед","1,42"],["Гліцерин","1,26"],["Вода морська","1,03"],["Вода чиста","1,00"],["Олива машинна","0,90"],["Спирт","0,80"],["Бензин","0,71"]];
+document.getElementById("dtab").innerHTML=[["Тверді речовини",TAB_S],["Рідини",TAB_L]].map(([h,a])=>`<div><h3>${h}</h3><table><tr><th>Речовина</th><th>ρ, г/см³<br>(кг/дм³)</th></tr>${a.map(r=>`<tr><td>${r[0]}</td><td style="text-align:center">${r[1]}</td></tr>`).join("")}</table></div>`).join("");
+document.getElementById("dclose").onclick=()=>document.getElementById("dmodal").classList.remove("on");
+document.getElementById("dmodal").addEventListener("click",e=>{if(e.target.id==="dmodal")e.target.classList.remove("on")});
+document.getElementById("openTab").onclick=openTable;
+
+/* ================= worksheet ================= */
+const app=document.getElementById("app");
+const handle=document.getElementById("handle");
+function setOpen(o){app.classList.toggle("closed",!o);handle.setAttribute("aria-expanded",o);
+  setTimeout(()=>{if(needRebuild()&&!dragging)build()},380)}
+handle.addEventListener("click",()=>setOpen(app.classList.contains("closed")));
+if(matchMedia("(max-width:900px)").matches)app.classList.add("closed");
+// swipe the handle on phones
+let sy0=null;
+handle.addEventListener("touchstart",e=>{sy0=e.touches[0].clientY},{passive:true});
+handle.addEventListener("touchend",e=>{if(sy0==null)return;const dy=e.changedTouches[0].clientY-sy0;sy0=null;
+  if(Math.abs(dy)>30){e.preventDefault();setOpen(dy<0)}});
+
+document.getElementById("tabs").addEventListener("click",e=>{
+  const b=e.target.closest(".tab"); if(!b)return;
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t===b));
+  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id===b.dataset.p));
+  document.getElementById("sheetBody").scrollTop=0;
+  if(b.dataset.p==="p6")renderChecklist();
+  b.scrollIntoView({inline:"nearest",block:"nearest"});
+});
+
+// empty rows of both tables
+function row(tb,id,pre,cells){
+  const tr=document.createElement("tr");
+  tr.innerHTML=`<td class="n" data-p="${pre}">${id}</td>`+cells.map(([k,h,o={}])=>`<td data-h="${h}"${o.span?` rowspan="${o.span}"`:""}><input class="f" data-k="${k}"${o.text?"":' inputmode="decimal"'} autocomplete="off" aria-label="${pre}${id}: ${h}"></td>`).join("");
+  tb.appendChild(tr);
+}
+BODY_KEYS.forEach((k,i)=>row(document.getElementById("tbody"),k,"Тіло ",[["s"+k+"m","Маса тіла m, кг"],
+  ...(i?[]:[["v1","Об’єм води V₁, л (дм³) — для всіх тіл",{span:5}]]),
+  ["s"+k+"w","Об’єм води та тіла V₂, л (дм³)"],["s"+k+"v","Об’єм тіла V = V₂ − V₁, л (дм³)"],["s"+k+"r","Густина ρ = m/V, кг/л (кг/дм³)"],["s"+k+"n","Речовина",{text:1}]]));
+[1,2,3].forEach(n=>row(document.getElementById("tbody2"),"№ "+n,"Рідина ",[["l"+n+"a","Маса порожнього циліндра m₁, г"],["l"+n+"b","Маса циліндра з рідиною m₂, г"],
+  ["l"+n+"m","Маса рідини m = m₂ − m₁, г"],["l"+n+"v","Об’єм рідини V, мл (см³)"],["l"+n+"r","Густина ρ = m/V, г/см³"],["l"+n+"n","Речовина",{text:1}]]));
+store.a=store.a||{};
+document.querySelectorAll("[data-k]").forEach(el=>{
+  const k=el.dataset.k; if(store.a[k]!=null)el.value=store.a[k];
+  el.addEventListener("input",()=>{store.a[k]=el.value;save()});
+  el.addEventListener("focus",()=>{ if(matchMedia("(max-width:900px)").matches)setTimeout(()=>el.scrollIntoView({block:"center",behavior:"smooth"}),300)});
+});
+/* ================= answers: type / handwrite / photo ================= */
+const has=k=>(store.a[k]||"").trim().length>0;
+const DB={db:null,mem:{},
+  open(){return new Promise(res=>{try{const r=indexedDB.open("lab5_density",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>res();}catch(e){res()}})},
+  get(k){return new Promise(res=>{if(!this.db)return res(this.mem[k]);try{const q=this.db.transaction("kv").objectStore("kv").get(k);
+    q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)}catch(e){res(this.mem[k])}})},
+  set(k,v){this.mem[k]=v;if(!this.db)return;try{this.db.transaction("kv","readwrite").objectStore("kv").put(v,k)}catch(e){}}
+};
+const ANS_KEYS=["calc","concl","q1","q2","q3","c1"];
+const DRAW={}, PHOTO={}, PADS={}, DOTS={};
+const LW=1000, GRID=40;
+const hasDraw=k=>!!(DRAW[k]&&DRAW[k].s.some(st=>!st.e));
+const hasPhoto=k=>!!(PHOTO[k]&&PHOTO[k].length);
+const filled=k=>has(k)||hasDraw(k)||hasPhoto(k);
+function updDots(k){const d=DOTS[k];if(!d)return;d[0].classList.toggle("on",has(k));d[1].classList.toggle("on",hasDraw(k));d[2].classList.toggle("on",hasPhoto(k))}
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+
+function strokePath(ctx,st){
+  const p=st.p; ctx.globalCompositeOperation=st.e?"destination-out":"source-over";
+  ctx.strokeStyle=st.c; ctx.fillStyle=st.c; ctx.lineWidth=st.w; ctx.lineCap="round"; ctx.lineJoin="round";
+  if(p.length===1){ctx.beginPath();ctx.arc(p[0][0],p[0][1],st.w/2,0,Math.PI*2);ctx.fill();return}
+  ctx.beginPath(); ctx.moveTo(p[0][0],p[0][1]);
+  for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;ctx.quadraticCurveTo(p[i][0],p[i][1],mx,my)}
+  const l=p[p.length-1]; ctx.lineTo(l[0],l[1]); ctx.stroke();
+}
+function makePad(k,panel){
+  const D=DRAW[k];
+  const tools=el("div","tools");
+  const mk=(html,title)=>{const b=el("button",null,html);b.type="button";b.title=title;tools.appendChild(b);return b};
+  const bBlack=mk('<span class="sw" style="background:#111"></span> Ручка',"Чорна ручка");
+  const bBlue=mk('<span class="sw" style="background:#1a3fb0"></span> Синя',"Синя ручка");
+  const bEr=mk("🧽 Гумка","Гумка");
+  const bUndo=mk("↶ Назад","Скасувати останній штрих");
+  const bClr=mk("🗑 Очистити","Стерти все");
+  const bMore=mk("➕ Місце","Додати місця знизу");
+  const wrap=el("div","cv-wrap"); const cv=document.createElement("canvas"); wrap.appendChild(cv);
+  panel.append(tools,wrap);
+  const ctx=cv.getContext("2d");
+  let tool={c:"#111",w:5,e:false}, scale=1, cur=null;
+  const sel=b=>[bBlack,bBlue,bEr].forEach(x=>x.classList.toggle("sel",x===b));
+  sel(bBlack);
+  bBlack.onclick=()=>{tool={c:"#111",w:5,e:false};sel(bBlack)};
+  bBlue.onclick=()=>{tool={c:"#1a3fb0",w:5,e:false};sel(bBlue)};
+  bEr.onclick=()=>{tool={c:"#000",w:34,e:true};sel(bEr)};
+  const persist=()=>{DB.set("draw:"+k,D);updDots(k)};
+  bUndo.onclick=()=>{D.s.pop();render();persist()};
+  bClr.onclick=()=>{if(!D.s.length||!confirm("Стерти весь рукописний запис у цьому полі?"))return;D.s=[];render();persist()};
+  bMore.onclick=()=>{D.h=Math.min(D.h+400,4000);render();persist()};
+  function render(){
+    const cw=wrap.clientWidth; if(!cw)return;
+    scale=cw/LW; const dpr=Math.min(window.devicePixelRatio||1,2.5);
+    cv.style.height=(D.h*scale)+"px"; cv.width=Math.round(cw*dpr); cv.height=Math.round(D.h*scale*dpr);
+    wrap.style.backgroundSize=`${GRID*scale}px ${GRID*scale}px`;
+    ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0); ctx.clearRect(0,0,LW,D.h);
+    D.s.forEach(st=>strokePath(ctx,st)); ctx.globalCompositeOperation="source-over";
+  }
+  const pos=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/scale*10)/10,Math.round((e.clientY-r.top)/scale*10)/10]};
+  cv.addEventListener("pointerdown",e=>{
+    if(e.button>0)return; e.preventDefault();
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    cur={c:tool.c,w:tool.w,e:tool.e,p:[pos(e)],id:e.pointerId}; D.s.push(cur);
+    render();
+  });
+  cv.addEventListener("pointermove",e=>{
+    if(!cur||e.pointerId!==cur.id)return; e.preventDefault();
+    const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    (evs.length?evs:[e]).forEach(ev=>{
+      const q=pos(ev), p=cur.p[cur.p.length-1];
+      if(Math.hypot(q[0]-p[0],q[1]-p[1])<1.2)return;
+      cur.p.push(q);
+      ctx.globalCompositeOperation=cur.e?"destination-out":"source-over";
+      ctx.strokeStyle=cur.c;ctx.lineWidth=cur.w;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+    });
+  });
+  const up=e=>{if(!cur||e.pointerId!==cur.id)return;delete cur.id;cur=null;render();persist()};
+  cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+  new ResizeObserver(()=>render()).observe(wrap);
+  return {render};
+}
+function exportDrawing(k){
+  const D=DRAW[k]; if(!hasDraw(k))return null;
+  let maxY=0; D.s.forEach(st=>{if(!st.e)st.p.forEach(p=>{if(p[1]>maxY)maxY=p[1]})});
+  const H=Math.max(160,Math.min(D.h,Math.ceil((maxY+GRID)/GRID)*GRID));
+  const ink=document.createElement("canvas"); ink.width=LW; ink.height=H; const ic=ink.getContext("2d");
+  D.s.forEach(st=>strokePath(ic,st));
+  const out=document.createElement("canvas"); out.width=LW; out.height=H; const oc=out.getContext("2d");
+  oc.fillStyle="#fff"; oc.fillRect(0,0,LW,H); oc.strokeStyle="#d6e2ef"; oc.lineWidth=1;
+  for(let x=0;x<=LW;x+=GRID){oc.beginPath();oc.moveTo(x+.5,0);oc.lineTo(x+.5,H);oc.stroke()}
+  for(let y=0;y<=H;y+=GRID){oc.beginPath();oc.moveTo(0,y+.5);oc.lineTo(LW,y+.5);oc.stroke()}
+  oc.drawImage(ink,0,0);
+  return {data:out.toDataURL("image/jpeg",.9),w:LW,h:H};
+}
+async function loadPhoto(file){
+  let src, w, h;
+  try{ src=await createImageBitmap(file,{imageOrientation:"from-image"}); w=src.width; h=src.height; }
+  catch(e){ src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)}); w=src.naturalWidth; h=src.naturalHeight; }
+  const m=1600, k=Math.min(1,m/Math.max(w,h));
+  const c=document.createElement("canvas"); c.width=Math.round(w*k); c.height=Math.round(h*k);
+  const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(src,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",.82);
+}
+function rotateData(data){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");
+  c.width=i.naturalHeight;c.height=i.naturalWidth;const x=c.getContext("2d");x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(i,0,0);
+  res(c.toDataURL("image/jpeg",.85))};i.onerror=rej;i.src=data})}
+function makePhotos(k,panel){
+  const bar=el("div","add-ph"); const uid="ph_"+k;
+  bar.innerHTML=`<label>📷 Сфотографувати<input type="file" accept="image/*" capture="environment"></label>
+    <label class="alt">🖼 З галереї / файлу<input type="file" accept="image/*" multiple></label>`;
+  const grid=el("div","ph-grid"); const note=el("p","note","Сфотографуй розв’язок у зошиті. Фото має бути чітким, аркуш — рівно в кадрі.");
+  panel.append(bar,grid,note);
+  const persist=()=>{DB.set("photo:"+k,PHOTO[k]);updDots(k);renderChecklist()};
+  function draw(){
+    grid.innerHTML="";
+    PHOTO[k].forEach((d,i)=>{
+      const t=el("div","ph"); const im=new Image(); im.src=d; im.alt=`Фото ${i+1}`; t.appendChild(im);
+      const pb=el("div","pb"); const r=el("button",null,"↻"); r.type="button"; r.title="Повернути";
+      const x=el("button",null,"✕"); x.type="button"; x.title="Видалити";
+      r.onclick=async()=>{PHOTO[k][i]=await rotateData(PHOTO[k][i]);draw();persist()};
+      x.onclick=()=>{if(confirm("Видалити це фото?")){PHOTO[k].splice(i,1);draw();persist()}};
+      pb.append(r,x); t.appendChild(pb); grid.appendChild(t);
+    });
+  }
+  bar.querySelectorAll("input").forEach(inp=>inp.addEventListener("change",async()=>{
+    const files=[...inp.files]; inp.value="";
+    for(const f of files){ if(PHOTO[k].length>=6){toast("Не більше 6 фото в одному полі");break}
+      try{PHOTO[k].push(await loadPhoto(f))}catch(e){toast("Не вдалося відкрити фото")} }
+    draw(); persist();
+  }));
+  return {draw};
+}
+async function initAnswers(){
+  await DB.open();
+  for(const k of ANS_KEYS){
+    DRAW[k]=(await DB.get("draw:"+k))||{h:600,s:[]};
+    PHOTO[k]=(await DB.get("photo:"+k))||[];
+  }
+  document.querySelectorAll("textarea[data-ans]").forEach(ta=>{
+    const k=ta.dataset.ans;
+    const aw=el("div","aw"); ta.parentNode.insertBefore(aw,ta);
+    const tabs=el("div","aw-tabs"); tabs.setAttribute("role","tablist");
+    const names=["⌨ Надрукувати","✍ Написати рукою","📷 Додати фото"];
+    const panels=names.map(()=>el("div","aw-p"));
+    const btns=names.map((n,i)=>{const b=el("button",null,`${n}<span class="dot"></span>`);b.type="button";b.setAttribute("role","tab");
+      b.onclick=()=>show(i);tabs.appendChild(b);return b});
+    DOTS[k]=btns.map(b=>b.querySelector(".dot"));
+    function show(i){btns.forEach((b,j)=>b.setAttribute("aria-selected",i===j));panels.forEach((p,j)=>p.classList.toggle("on",i===j));
+      if(i===1)PADS[k].render()}
+    aw.appendChild(tabs); panels.forEach(p=>aw.appendChild(p));
+    panels[0].appendChild(ta);
+    ta.addEventListener("input",()=>updDots(k));
+    PADS[k]=makePad(k,panels[1]);
+    makePhotos(k,panels[2]).draw();
+    show(has(k)?0:hasDraw(k)?1:hasPhoto(k)?2:0);
+    updDots(k);
+  });
+}
+initAnswers();
+document.getElementById("toSubmit").addEventListener("click",()=>document.querySelector('.tab[data-p="p6"]').click());
+
+function renderChecklist(){
+  const r1=BODY_KEYS.filter(k=>["m","w","v","r","n"].every(c=>has("s"+k+c))).length;
+  const r2=[1,2,3].filter(n=>["a","b","m","v","r","n"].every(c=>has("l"+n+c))).length;
+  const L2=[["Клас, прізвище, дата",has("cls")&&has("name")&&has("date")],[`Таблиця 1 (тверді тіла): заповнено рядків ${r1} з 5`,r1===5&&has("v1")],
+    [`Таблиця 2 (рідини): заповнено рядків ${r2} з 3`,r2===3],
+    ["Розрахунки",filled("calc")],["Висновок",filled("concl")],["Контрольні запитання",filled("q1")&&filled("q2")&&filled("q3")],
+    ["Творче завдання",filled("c1")]];
+  document.getElementById("checklist").innerHTML=L2.map(([t,y])=>`<li><span class="d ${y?"y":""}">${y?"✓":""}</span>${t}</li>`).join("");
+}
+
+/* ================= PDF ================= */
+const PDF_LIBS=[["https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js","https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"],
+  ["https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js","https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"]];
+function loadScript(u){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=u;s.onload=res;s.onerror=()=>rej(new Error(u));document.head.appendChild(s)})}
+async function ensurePdf(){
+  for(const set of PDF_LIBS){ if(window.pdfMake&&window.pdfMake.vfs)return;
+    try{ if(!window.pdfMake)await loadScript(set[0]); await loadScript(set[1]); }catch(e){} }
+  if(!window.pdfMake||!window.pdfMake.vfs)throw new Error("pdfmake");
+}
+const SUBS="₀₁₂₃₄₅₆₇₈₉";   // the PDF font has no subscript digits
+const clean=t=>String(t||"").replace(/\r/g,"").replace(/[\u{10000}-\u{10FFFF}]/gu,"").replace(/[\u2600-\u27BF\u2B00-\u2BFF\uFE00-\uFE0F\u200B-\u200D\u2060\uFEFF\u20E3]/g,"").replace(/[₀-₉]/g,c=>SUBS.indexOf(c)).replace(/\t/g,"    ");
+const fmtDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?`${m[3]}.${m[2]}.${m[1]}`:clean(d)};
+async function svgPng(svgEl,w){
+  const c=svgEl.cloneNode(true); const vb=svgEl.viewBox.baseVal; const h=Math.round(w*vb.height/vb.width);
+  c.setAttribute("width",w); c.setAttribute("height",h); c.setAttribute("xmlns",NS);
+  const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c));
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const x=cv.getContext("2d");
+  x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(img,0,0,w,h); return cv.toDataURL("image/png");
+}
+function qText(k){
+  const ta=document.querySelector(`textarea[data-ans="${k}"]`); const box=ta.closest(".q");
+  if(box)return box.querySelector("p").textContent.trim();
+  if(k==="concl")return document.querySelector("#p3 > p").textContent.trim();
+  return "";
+}
+function answerBlock(k){
+  const out=[]; const t=clean(store.a[k]).trim(); const d=exportDrawing(k);
+  if(t)out.push({text:t,margin:[0,2,0,6],preserveLeadingSpaces:true});
+  if(d){ const w=500, h=w*d.h/d.w;
+    out.push(h<640?{stack:[{text:"Записано від руки:",style:"lbl"},{image:d.data,width:w,margin:[0,2,0,8]}],unbreakable:true}
+                  :{stack:[{text:"Записано від руки:",style:"lbl"},{image:d.data,fit:[w,640],alignment:"center",margin:[0,2,0,8]}],unbreakable:true}); }
+  (PHOTO[k]||[]).forEach((p,i)=>{ out.push({stack:[{text:`Фото ${i+1}:`,style:"lbl"},{image:p,fit:[500,600],alignment:"center",margin:[0,2,0,8]}],unbreakable:true}); });
+  if(!out.length)out.push({text:"— не виконано —",color:"#999",italics:true,margin:[0,2,0,6]});
+  return out;
+}
+async function buildDoc(){
+  const a=store.a;
+  const cell=(t,o={})=>({text:clean(t),...o});
+  const V_=(t,n)=>n?[{text:t,italics:true},{text:n,sub:true}]:[{text:t,italics:true}];
+  const H=(...p)=>({text:p.flat(),style:"th"});
+  const c=k=>cell(a[k],{alignment:"center"});
+  const body=[[H("Назва тіла"),H("Маса тіла ",V_("m"),", кг"),H("Об’єм води ",V_("V",1),", л (дм³)"),H("Об’єм води та тіла ",V_("V",2),", л (дм³)"),H("Об’єм тіла ",V_("V")," = ",V_("V",2)," − ",V_("V",1),", л (дм³)"),H("Густина\nρ = ",V_("m"),"/",V_("V"),",\nкг/л\n(кг/дм³)"),H("Речовина")],
+    ...BODY_KEYS.map((k,i)=>[cell(k,{alignment:"center",bold:true}),c("s"+k+"m"),i?{}:{...c("v1"),rowSpan:5,margin:[0,40,0,0]},c("s"+k+"w"),c("s"+k+"v"),c("s"+k+"r"),c("s"+k+"n")])];
+  const body2=[[H("Рідина"),H("Маса порожнього циліндра ",V_("m",1),", г"),H("Маса циліндра з рідиною ",V_("m",2),", г"),H("Маса рідини ",V_("m")," = ",V_("m",2)," − ",V_("m",1),", г"),H("Об’єм рідини ",V_("V"),", мл (см³)"),H("Густина\nρ = ",V_("m"),"/",V_("V"),",\nг/см³"),H("Речовина")],
+    ...[1,2,3].map(n=>[cell("№ "+n,{alignment:"center",bold:true}),...["a","b","m","v","r","n"].map(x=>c("l"+n+x))])];
+  let q3img=null; try{q3img=await svgPng(document.getElementById("miniq"),1000)}catch(e){}
+  const sec=(title,k,extra)=>{const q=qText(k);return[{unbreakable:true,stack:[{text:title,style:"h2"},...(q?[{text:q,style:"q"}]:[]),...(extra||[])]},...answerBlock(k)]};
+  const content=[
+    {text:[{text:"Прізвище та ім’я: ",bold:true},clean(a.name)]},
+    {columns:[{text:[{text:"Клас: ",bold:true},clean(a.cls)],width:"auto"},{text:[{text:"Дата: ",bold:true},fmtDate(a.date)||"—"],width:"auto"},
+      {text:`Код варіанта: ${CODE}`,fontSize:9,color:"#666",alignment:"right",width:"*",margin:[0,2,0,0]}],columnGap:28,margin:[0,3,0,0]},
+    {text:"ЛАБОРАТОРНА РОБОТА № 5",style:"h1"},
+    {text:[{text:"Тема. ",bold:true},"Визначення густини речовини (твердих тіл, рідин)."]},
+    {text:[{text:"Мета: ",bold:true},"визначити густини пропонованих твердих тіл і рідин."]},
+    {text:[{text:"Обладнання: ",bold:true},"ваги; досліджувані тверді тіла; мірна посудина з водою; мірний циліндр; досліджувані рідини."],margin:[0,0,0,6]},
+    {text:"Експеримент",style:"h2"},
+    ...[["Дослід 1. Тверді тіла",body],["Дослід 2. Рідини",body2]].map(([t,b])=>({unbreakable:true,stack:[{text:t,bold:true,margin:[0,2,0,2]},
+      {table:{headerRows:1,widths:[36,58,58,66,66,68,"*"],body:b,dontBreakRows:true},layout:{hLineColor:"#444",vLineColor:"#444",paddingTop:()=>4,paddingBottom:()=>4},margin:[0,0,0,8]}]})),
+    ...sec("Розрахунки","calc"),
+    ...sec("Аналіз експерименту та його результатів (висновок)","concl"),
+    {text:"Контрольні запитання",style:"h1s"},
+    ...sec("Запитання 1","q1"),
+    ...sec("Запитання 2","q2"),
+    ...sec("Запитання 3","q3",q3img?[{image:q3img,width:340,alignment:"center",margin:[0,2,0,6]}]:[]),
+    {text:"Творче завдання",style:"h1s"},
+    ...sec("Завдання","c1")
+  ];
+  const who=clean(a.name).trim();
+  return {pageSize:"A4",pageMargins:[42,40,42,46],content,
+    info:{title:`Лабораторна робота № 5 — ${who}`,author:who,subject:"Визначення густини речовини"},
+    footer:(p,n)=>({text:`Лабораторна робота № 5 · ${who} · сторінка ${p} з ${n}`,alignment:"center",fontSize:8,color:"#777",margin:[0,16,0,0]}),
+    defaultStyle:{font:"Roboto",fontSize:11,lineHeight:1.2},
+    styles:{h1:{fontSize:15,bold:true,alignment:"center",margin:[0,6,0,8]},h1s:{fontSize:13,bold:true,alignment:"center",margin:[0,12,0,2]},
+      h2:{fontSize:12.5,bold:true,margin:[0,10,0,3]},q:{italics:true,color:"#333",fontSize:10.5,margin:[0,0,0,4]},
+      th:{bold:true,fillColor:"#eeeeee",alignment:"center",fontSize:10},lbl:{fontSize:9,color:"#666",margin:[0,4,0,0]}}};
+}
+let lastUrl=null;
+document.getElementById("pdfBtn").addEventListener("click",async()=>{
+  const st=document.getElementById("pdfStatus"), out=document.getElementById("pdfOut"), btn=document.getElementById("pdfBtn");
+  st.className="status"; out.classList.remove("on");
+  if(!has("name")||!has("cls")){st.className="status err";st.textContent="Спочатку впиши клас і прізвище та ім’я (вкладка «Хід роботи»).";return}
+  btn.disabled=true; st.textContent="Формую PDF…";
+  try{
+    await ensurePdf();
+    const dd=await buildDoc();
+    const blob=await new Promise((res,rej)=>{try{pdfMake.createPdf(dd).getBlob(res)}catch(e){rej(e)}});
+    if(lastUrl)URL.revokeObjectURL(lastUrl); lastUrl=URL.createObjectURL(blob);
+    const fname=("Лаб5_"+clean(store.a.name)+"_"+clean(store.a.cls)).replace(/[^0-9A-Za-zА-Яа-яЁёІіЇїЄєҐґ_\- ]+/g,"").trim().replace(/\s+/g,"_")+".pdf";
+    const dl=document.getElementById("pdfDl"); dl.href=lastUrl; dl.download=fname;
+    document.getElementById("pdfView").href=lastUrl;
+    const file=new File([blob],fname,{type:"application/pdf"}); const sh=document.getElementById("pdfShare");
+    sh.hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
+    sh.onclick=()=>navigator.share({files:[file],title:fname}).catch(()=>{});
+    out.classList.add("on"); st.textContent=`Готово: ${fname} (${Math.max(1,Math.round(blob.size/1024))} КБ)`;
+  }catch(e){
+    st.className="status err"; st.textContent=/pdfmake|https?:/.test(e&&e.message||"")?"Не вдалося завантажити модуль PDF. Перевір інтернет і спробуй ще раз.":"Помилка під час створення PDF. Спробуй ще раз.";
+    console.error(e);
+  }finally{btn.disabled=false}
+});
+
+/* ---- picture for question 3 (static bottle of oil, no brands) ---- */
+(function mini(){
+  const m=document.getElementById("miniq"); defs(m,"M");
+  const F="Nunito,Arial,sans-serif", t=(x,y,z,s,o={})=>T(s,{x,y,"font-size":z,"font-weight":900,"font-family":F,fill:"#fff",...o},m);
+  const mid={"text-anchor":"middle"};
+  S("rect",{x:0,y:350,width:700,height:50,fill:"#c99a62"},m);
+  S("path",{d:"M118 44Q84 50 88 84",fill:"none",stroke:"#1d7a5a","stroke-width":8,"stroke-linecap":"round"},m);
+  S("path",{d:"M114 64L166 64L168 84Q212 100 212 150L212 356Q212 372 196 372L84 372Q68 372 68 356L68 150Q68 100 112 84Z",fill:"url(#Moil)",stroke:"#a77d12","stroke-width":2.5},m);
+  for(const y of [150,182,300,332])S("path",{d:`M70 ${y}Q140 ${y+12} 210 ${y}`,fill:"none",stroke:"#c99a1f","stroke-width":1.6,opacity:.7},m);
+  S("rect",{x:108,y:30,width:64,height:36,rx:6,fill:"#239a72",stroke:"#12513b","stroke-width":2},m);
+  S("rect",{x:78,y:196,width:124,height:98,rx:10,fill:"#1d7a5a",stroke:"#12513b","stroke-width":2},m);
+  t(140,228,24,"ОЛІЯ",mid); t(140,248,12,"соняшникова",mid); S("rect",{x:88,y:258,width:104,height:28,rx:4,fill:"#fffdf6"},m);
+  T("2760 г · 3 л",{x:140,y:277,"text-anchor":"middle","font-size":13,"font-weight":900,"font-family":F,fill:"#1B1440"},m);
+  S("path",{d:"M192 258L376 78M192 286L390 318",stroke:"#1B1440","stroke-width":2},m);
+  S("circle",{cx:478,cy:200,r:162,fill:"#1d7a5a",stroke:"#1B1440","stroke-width":4},m);
+  t(478,92,34,"ОЛІЯ",mid); t(478,118,18,"соняшникова рафінована",mid);
+  S("line",{x1:345,x2:611,y1:134,y2:134,stroke:"#fff","stroke-width":2},m);
+  t(352,172,23,"Маса"); t(352,198,23,"нетто:"); t(352,234,31,"2760 г");
+  t(516,172,23,"Об’єм:"); t(516,204,31,"3 л"); t(516,238,31,"3 дм³");
+  S("rect",{x:400,y:262,width:156,height:62,fill:"#fff"},m);
+  let x=410; [3,1,2,4,1,2,1,3,2,1,4,1,2,3,1,2,1,4,2,1,3,1,2,2].forEach((w,i)=>{S("rect",{x,y:270,width:w*1.5,height:46,fill:"#111"},m);x+=w*1.5+2.6});
+})();
+
+/* ---- teacher key: open the page with #vchytel ---- */
+function teacher(){
+  const md=document.getElementById("tmodal"); md.classList.add("on");
+  const inp=document.getElementById("tcode"), out=document.getElementById("tout");
+  inp.oninput=()=>{const s=parseInt(inp.value.trim(),36); if(!s){out.innerHTML="";return}
+    const v=variant(s), n=(x,d)=>x.toFixed(d).replace(".",",");
+    out.innerHTML=`<p style="margin:0 0 6px"><b>Дослід 1.</b> V₁ = ${n(v.v1/10,1)} л</p><table><tr><th>Тіло</th><th>m, кг</th><th>V₂, л</th><th>V, л</th><th>ρ, кг/л</th><th>Речовина</th></tr>${BODY_KEYS.map(k=>`<tr><td>${k}</td><td>${n(v.m[k]/100,2)}</td><td>${n((v.v1+v.vol[k])/10,1)}</td><td>${n(v.vol[k]/10,1)}</td><td>${n(v.m[k]/v.vol[k]/10,2)}</td><td>${v.name[k]}</td></tr>`).join("")}</table>
+      <p style="margin:10px 0 6px"><b>Дослід 2.</b> Порожній циліндр: ${n(v.cyl/10,1)} г. Об’єм наливає сам учень, тому m₂ = ${n(v.cyl/10,1)} + ρ·V.</p><table><tr><th>Рідина</th><th>ρ, г/см³</th><th>m₂, якщо V = 50 мл</th><th>Речовина</th></tr>${v.liq.map((l,i)=>`<tr><td>№ ${i+1}</td><td>${n(v.rho[i]/1000,3)}</td><td>${n(v.cyl/10+v.rho[i]*.05,1)} г</td><td>${l}</td></tr>`).join("")}</table>`;};
+  document.getElementById("tclose").onclick=()=>{md.classList.remove("on");history.replaceState(null,"",location.pathname)};
+}
+if(location.hash==="#vchytel")teacher();
+
+/* ================= start ================= */
+function needRebuild(){const m=(svg.clientWidth/Math.max(1,svg.clientHeight))<0.95?"tall":"wide";return m!==mode}
+water.v=V.v1/10; build();
+let rz; window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(needRebuild()&&!dragging)build()},150)});
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
